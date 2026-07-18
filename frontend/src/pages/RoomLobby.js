@@ -186,6 +186,20 @@ const RoomLobby = () => {
       }
     });
 
+    // When admin updates the tournament (including Room ID/Password), update state immediately
+    newSocket.on('tournamentUpdated', (data) => {
+      const updated = data.data || data;
+      if (updated._id?.toString() === tournamentId || updated.id?.toString() === tournamentId) {
+        setTournament(prev => prev ? {
+          ...prev,
+          ...updated,
+          // Ensure roomDetails are always taken fresh from the socket payload
+          roomDetails: updated.roomDetails || prev.roomDetails
+        } : null);
+        console.log('[RoomLobby] Tournament updated via socket, refreshing room details');
+      }
+    });
+
     newSocket.on('player_updated', (data) => {
       setRefreshTrigger(prev => prev + 1);
     });
@@ -446,7 +460,10 @@ const RoomLobby = () => {
   // isBackendLocked: respect backend roomSlot.isLocked as the single source of truth for manual locks
   const isBackendLocked = roomSlot.isLocked;
   const isSlotChangeable = roomSlot.settings.allowSlotChange && !isBackendLocked && !isTimeLocked;
-  const credentialsAvailable = tournament.roomDetails?.credentialsReleased;
+  // credentialsAvailable: true ONLY when admin has entered BOTH Room ID and Password
+  const roomId = (tournament.roomDetails?.roomId || '').trim();
+  const roomPassword = (tournament.roomDetails?.password || '').trim();
+  const credentialsAvailable = !!(roomId && roomPassword);
 
   return (
     <DragDropContext onDragEnd={onDragEnd}>
@@ -569,7 +586,7 @@ const RoomLobby = () => {
         )}
 
         {/* Room Credentials */}
-        {credentialsAvailable && (
+        {credentialsAvailable ? (
           <Fade in timeout={1200}>
             <Alert severity="success" sx={{ mb: 3 }}>
               <Box display="flex" justifyContent="space-between" alignItems="center">
@@ -595,11 +612,11 @@ const RoomLobby = () => {
                         <Box display="flex" alignItems="center" gap={1}>
                           <Typography variant="body2" fontWeight="bold">Room ID:</Typography>
                           <Typography variant="body2" fontFamily="monospace" sx={{ bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>
-                            {tournament.roomDetails.roomId}
+                            {roomId}
                           </Typography>
                           <IconButton
                             size="small"
-                            onClick={() => copyToClipboard(tournament.roomDetails.roomId)}
+                            onClick={() => copyToClipboard(roomId)}
                             color="success"
                           >
                             <ContentCopy fontSize="small" />
@@ -610,11 +627,11 @@ const RoomLobby = () => {
                         <Box display="flex" alignItems="center" gap={1}>
                           <Typography variant="body2" fontWeight="bold">Password:</Typography>
                           <Typography variant="body2" fontFamily="monospace" sx={{ bgcolor: 'grey.100', px: 1, py: 0.5, borderRadius: 1 }}>
-                            {tournament.roomDetails.password}
+                            {roomPassword}
                           </Typography>
                           <IconButton
                             size="small"
-                            onClick={() => copyToClipboard(tournament.roomDetails.password)}
+                            onClick={() => copyToClipboard(roomPassword)}
                             color="success"
                           >
                             <ContentCopy fontSize="small" />
@@ -625,6 +642,22 @@ const RoomLobby = () => {
                   </Box>
                 </Zoom>
               )}
+            </Alert>
+          </Fade>
+        ) : (
+          <Fade in timeout={1200}>
+            <Alert severity="info" sx={{ mb: 3 }} icon={<Schedule />}>
+              <Box>
+                <Typography variant="body2" fontWeight="medium" gutterBottom>
+                  Room Credentials
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  <strong>Room ID:</strong> Will be available 30 minutes before the tournament.
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  <strong>Room Password:</strong> Will be available 30 minutes before the tournament.
+                </Typography>
+              </Box>
             </Alert>
           </Fade>
         )}

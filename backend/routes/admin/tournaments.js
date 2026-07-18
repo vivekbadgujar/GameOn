@@ -1620,7 +1620,8 @@ router.post('/:id/video',
   }
 );
 
-// Release room credentials
+// Release room credentials — Admin MUST have set Room ID and Password via the edit form first.
+// This endpoint NEVER auto-generates credentials. The Admin Panel is the sole source of truth.
 router.post('/:id/release-credentials',
   requirePermission('tournaments_manage'),
   auditLog('release_room_credentials'),
@@ -1636,15 +1637,20 @@ router.post('/:id/release-credentials',
         });
       }
 
-      // Use existing admin-set credentials if available; only auto-generate if none exist.
-      // This ensures that if admin already entered a Room ID and Password via the edit form,
-      // those values are preserved and just marked as released.
+      // Only use admin-set credentials — NEVER auto-generate random values
       const existingRoomId = tournament.roomDetails?.roomId?.trim();
       const existingPassword = tournament.roomDetails?.password?.trim();
 
+      if (!existingRoomId || !existingPassword) {
+        return res.status(400).json({
+          success: false,
+          message: 'Room ID and Password must be set in the tournament edit form before releasing credentials. Auto-generation is disabled.'
+        });
+      }
+
       const roomCredentials = {
-        roomId: existingRoomId || `ROOM${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
-        password: existingPassword || `PASS${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
+        roomId: existingRoomId,
+        password: existingPassword,
         credentialsReleased: true,
         releasedAt: new Date(),
         releasedBy: req.admin._id
@@ -1659,6 +1665,15 @@ router.post('/:id/release-credentials',
         console.log('Emitting room credentials released event for tournament:', tournamentId);
         // Emit to tournament participants
         io.emit('roomCredentialsReleased', {
+          type: 'roomCredentialsReleased',
+          tournamentId: tournamentId,
+          roomCredentials: {
+            roomId: roomCredentials.roomId,
+            password: roomCredentials.password,
+            releasedAt: roomCredentials.releasedAt
+          }
+        });
+        io.to(`tournament_${tournamentId}`).emit('roomCredentialsReleased', {
           type: 'roomCredentialsReleased',
           tournamentId: tournamentId,
           roomCredentials: {

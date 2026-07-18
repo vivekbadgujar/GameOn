@@ -227,24 +227,51 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                 </Box>
               )}
 
-              {/* Room Credentials — show whenever roomId is set, not just credentialsReleased */}
-              {tournament.roomDetails && (tournament.roomDetails.credentialsReleased || tournament.roomDetails.roomId) && (
-                <Box 
-                  sx={{ 
-                    bgcolor: alpha(theme.palette.success.main, 0.1),
-                    borderRadius: 1,
-                    p: 1.5,
-                    mb: 1
-                  }}
-                >
-                  <Typography variant="body2" color="success.main" fontWeight="bold">
-                    Room ID: {tournament.roomDetails.roomId || 'Pending'}
-                  </Typography>
-                  <Typography variant="body2" color="success.main">
-                    Password: {tournament.roomDetails.password || 'Pending'}
-                  </Typography>
-                </Box>
-              )}
+              {/* Room Credentials — show admin-entered values, or placeholder if not yet set */}
+              {(() => {
+                const rawRoom = tournament.roomDetails || {};
+                const roomId = rawRoom.roomId?.trim() || '';
+                const password = rawRoom.password?.trim() || '';
+                const hasCredentials = !!(roomId && password);
+
+                if (hasCredentials) {
+                  return (
+                    <Box
+                      sx={{
+                        bgcolor: alpha(theme.palette.success.main, 0.1),
+                        borderRadius: 1,
+                        p: 1.5,
+                        mb: 1
+                      }}
+                    >
+                      <Typography variant="body2" color="success.main" fontWeight="bold">
+                        Room ID: {roomId}
+                      </Typography>
+                      <Typography variant="body2" color="success.main">
+                        Password: {password}
+                      </Typography>
+                    </Box>
+                  );
+                }
+
+                return (
+                  <Box
+                    sx={{
+                      bgcolor: alpha(theme.palette.grey[500], 0.08),
+                      borderRadius: 1,
+                      p: 1.5,
+                      mb: 1
+                    }}
+                  >
+                    <Typography variant="body2" color="text.secondary" fontStyle="italic" fontSize="0.75rem">
+                      Room ID: Will be available 30 minutes before the tournament.
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary" fontStyle="italic" fontSize="0.75rem">
+                      Room Password: Will be available 30 minutes before the tournament.
+                    </Typography>
+                  </Box>
+                );
+              })()}
             </CardContent>
 
             <CardActions sx={{ justifyContent: 'space-between', p: 2, pt: 0 }}>

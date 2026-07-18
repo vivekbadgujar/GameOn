@@ -17,16 +17,17 @@ router.get('/my-tournaments', authenticateToken, async (req, res) => {
     
     console.log('Fetching tournaments for user:', userId.toString());
     
-    // Find tournaments where user is a participant
+    // Find tournaments where user is a participant AND status is active (not completed/cancelled/archived)
+    // This is the backend filter — completed tournaments are NEVER returned here
     const tournaments = await Tournament.find({
       'participants.user': userId,
       status: { $in: ['upcoming', 'registration_open', 'registration_closed', 'live'] }
     })
     .populate('participants.user', 'username displayName gameProfile.bgmiId')
-    .sort({ startDate: -1 })
+    .sort({ startDate: 1 })
     .lean();
 
-    console.log('Found tournaments for user:', tournaments.length);
+    console.log('Found active tournaments for user:', tournaments.length);
 
     // Transform data and add user's slot information
     const transformedTournaments = tournaments.map(tournament => {
@@ -34,14 +35,13 @@ router.get('/my-tournaments', authenticateToken, async (req, res) => {
         p.user._id.toString() === userId.toString()
       );
 
-      // Normalize roomDetails — credentialsReleased is true whenever roomId AND password exist
+      // Pass roomDetails EXACTLY as stored by admin — no inference, no fallbacks, no auto-generation.
+      // roomId and password are empty strings if admin has not set them yet.
       const rawRoom = tournament.roomDetails || {};
-      const hasRoomId = !!(rawRoom.roomId && rawRoom.roomId.trim());
-      const hasPassword = !!(rawRoom.password && rawRoom.password.trim());
-      const normalizedRoomDetails = {
-        roomId: rawRoom.roomId || '',
-        password: rawRoom.password || '',
-        credentialsReleased: rawRoom.credentialsReleased || (hasRoomId && hasPassword),
+      const adminRoomDetails = {
+        roomId: (rawRoom.roomId || '').trim(),
+        password: (rawRoom.password || '').trim(),
+        credentialsReleased: rawRoom.credentialsReleased || false,
         manualRelease: rawRoom.manualRelease || false,
         releaseTime: rawRoom.releaseTime || null
       };
@@ -62,7 +62,7 @@ router.get('/my-tournaments', authenticateToken, async (req, res) => {
         userSlot: userParticipant?.slotNumber || null,
         joinedAt: userParticipant?.joinedAt || null,
         paymentStatus: userParticipant?.paymentData ? 'completed' : 'pending',
-        roomDetails: normalizedRoomDetails,
+        roomDetails: adminRoomDetails,
         createdAt: tournament.createdAt
       };
     });
@@ -878,7 +878,8 @@ router.patch('/:id/status', authenticateToken, async (req, res) => {
   }
 });
 
-// Get user's tournaments (My Tournaments)
+// Release room credentials — Admin must have already set Room ID and Password via the edit form.
+// This endpoint NEVER auto-generates credentials. Only the Admin Panel is the source of truth.
 router.post('/:id/release-credentials', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
@@ -891,13 +892,20 @@ router.post('/:id/release-credentials', authenticateToken, async (req, res) => {
       });
     }
 
-    // Use existing admin-set credentials if available; only auto-generate if none exist
+    // Only use admin-set credentials — NEVER auto-generate
     const existingRoomId = tournament.roomDetails?.roomId?.trim();
     const existingPassword = tournament.roomDetails?.password?.trim();
 
+    if (!existingRoomId || !existingPassword) {
+      return res.status(400).json({
+        success: false,
+        error: 'Room ID and Password must be set by the admin before releasing credentials.'
+      });
+    }
+
     const roomCredentials = {
-      roomId: existingRoomId || `ROOM${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
-      password: existingPassword || `PASS${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
+      roomId: existingRoomId,
+      password: existingPassword,
       credentialsReleased: true,
       releasedAt: new Date()
     };
@@ -909,6 +917,13 @@ router.post('/:id/release-credentials', authenticateToken, async (req, res) => {
     const io = req.app.get('io');
     if (io) {
       io.to(`tournament_${id}`).emit('roomCredentialsReleased', {
+        tournamentId: id,
+        roomCredentials: {
+          roomId: roomCredentials.roomId,
+          password: roomCredentials.password
+        }
+      });
+      io.emit('roomCredentialsReleased', {
         tournamentId: id,
         roomCredentials: {
           roomId: roomCredentials.roomId,
