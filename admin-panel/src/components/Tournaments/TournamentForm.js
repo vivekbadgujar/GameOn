@@ -87,6 +87,13 @@ const TournamentForm = () => {
     roomId: '',
     roomPassword: '',
     manualRelease: false,
+    // Scheduling mode
+    schedulingMode: 'fixed_date',
+    lobbyTotalTeams: '25',
+    lobbyPlayersPerTeam: '4',
+    lobbyMinPlayersPerTeam: '1',
+    lobbyAutoScheduleHours: '24',
+    lobbyAutoNotify: true,
     // Slot Lock configuration
     slotLockEnabled: false,
     slotLockMode: 'manual',
@@ -174,6 +181,13 @@ const TournamentForm = () => {
         roomId: data.roomDetails?.roomId || '',
         roomPassword: data.roomDetails?.password || '',
         manualRelease: data.roomDetails?.manualRelease || false,
+        // Scheduling mode
+        schedulingMode: data.schedulingMode || 'fixed_date',
+        lobbyTotalTeams: data.lobbyConfig?.totalTeams?.toString() || '25',
+        lobbyPlayersPerTeam: data.lobbyConfig?.playersPerTeam?.toString() || '4',
+        lobbyMinPlayersPerTeam: data.lobbyConfig?.minPlayersPerTeam?.toString() || '1',
+        lobbyAutoScheduleHours: data.lobbyConfig?.autoScheduleAfterHours?.toString() || '24',
+        lobbyAutoNotify: data.lobbyConfig?.autoNotify !== false,
         // Slot Lock
         slotLockEnabled: data.slotLock?.enabled ?? false,
         slotLockMode: data.slotLock?.mode || 'manual',
@@ -296,24 +310,29 @@ const TournamentForm = () => {
     if (!formData.prizePool || formData.prizePool <= 0) {
       newErrors.prizePool = 'Valid prize pool is required';
     }
-    if (!formData.maxParticipants || formData.maxParticipants < 2) {
-      newErrors.maxParticipants = 'Minimum 2 participants required';
-    }
 
-    const validSizes = [2, 4, 8, 16, 32, 64, 100];
-    if (!validSizes.includes(parseInt(formData.maxParticipants))) {
-      newErrors.maxParticipants = 'Invalid participant count. Must be one of: 2, 4, 8, 16, 32, 64, 100';
-    }
-
-    if (!formData.startDate) newErrors.startDate = 'Start date is required';
-    if (!formData.endDate) newErrors.endDate = 'End date is required';
-
-    if (formData.startDate && formData.endDate && formData.startDate.isAfter(formData.endDate)) {
-      newErrors.endDate = 'End date must be after start date';
-    }
-    // Only enforce future-date check for new tournaments — not when editing existing ones
-    if (!isEditing && formData.startDate && formData.startDate.isBefore(dayjs())) {
-      newErrors.startDate = 'Start date must be in the future';
+    // For full_lobby mode: validate lobby config fields; startDate is optional
+    if (formData.schedulingMode === 'full_lobby') {
+      const teams = parseInt(formData.lobbyTotalTeams);
+      const players = parseInt(formData.lobbyPlayersPerTeam);
+      const minPlayers = parseInt(formData.lobbyMinPlayersPerTeam);
+      if (!teams || teams < 2) newErrors.lobbyTotalTeams = 'At least 2 teams required';
+      if (!players || players < 1) newErrors.lobbyPlayersPerTeam = 'At least 1 player per team required';
+      if (!minPlayers || minPlayers < 1) newErrors.lobbyMinPlayersPerTeam = 'Minimum 1 player per team required';
+      if (minPlayers > players) newErrors.lobbyMinPlayersPerTeam = 'Min players cannot exceed players per team';
+    } else {
+      // Fixed date mode
+      if (!formData.maxParticipants || formData.maxParticipants < 2) {
+        newErrors.maxParticipants = 'Minimum 2 participants required';
+      }
+      if (!formData.startDate) newErrors.startDate = 'Start date is required';
+      if (!formData.endDate) newErrors.endDate = 'End date is required';
+      if (formData.startDate && formData.endDate && formData.startDate.isAfter(formData.endDate)) {
+        newErrors.endDate = 'End date must be after start date';
+      }
+      if (!isEditing && formData.startDate && formData.startDate.isBefore(dayjs())) {
+        newErrors.startDate = 'Start date must be in the future';
+      }
     }
 
     setErrors(newErrors);
@@ -342,13 +361,9 @@ const TournamentForm = () => {
       tournamentType: formData.tournamentType,
       entryFee: parseFloat(formData.entryFee),
       prizePool: parseFloat(formData.prizePool),
-      maxParticipants: parseInt(formData.maxParticipants),
-      startDate: formData.startDate.toISOString(),
-      endDate: formData.endDate.toISOString(),
       rules: Array.isArray(formData.rules) ? formData.rules.filter(rule => rule.trim()) : [],
       terms: formData.terms || '',
-      status: isEditing ? undefined : 'upcoming',  // don't overwrite status on edit
-      // Preserve isVisible from the form state (populated from DB in edit mode)
+      status: isEditing ? undefined : (formData.schedulingMode === 'full_lobby' ? 'registration_open' : 'upcoming'),
       isVisible: formData._isVisible ?? true,
       isPublic: formData.isPublic,
       allowSpectators: formData.allowSpectators,
@@ -361,20 +376,42 @@ const TournamentForm = () => {
         roomId: formData.roomId.trim(),
         password: formData.roomPassword.trim(),
         manualRelease: formData.manualRelease,
-        // Only calculate releaseTime if start date is still in the future
         releaseTime: formData.manualRelease
           ? null
-          : (formData.startDate.isAfter(dayjs())
+          : (formData.schedulingMode === 'fixed_date' && formData.startDate?.isAfter(dayjs())
             ? new Date(formData.startDate.valueOf() - 30 * 60 * 1000).toISOString()
             : null)
       },
-      // Slot Lock — backend is single source of truth
+      // Scheduling mode
+      schedulingMode: formData.schedulingMode,
+      // Slot Lock
       slotLock: {
         enabled: formData.slotLockEnabled,
         mode: formData.slotLockMode,
         autoLockMinutes: formData.slotLockAutoMinutes
       }
     };
+
+    // Add schedule-specific fields
+    if (formData.schedulingMode === 'full_lobby') {
+      const totalTeams = parseInt(formData.lobbyTotalTeams);
+      const playersPerTeam = parseInt(formData.lobbyPlayersPerTeam);
+      submitData.maxParticipants = totalTeams * playersPerTeam;
+      submitData.lobbyConfig = {
+        totalTeams,
+        playersPerTeam,
+        minPlayersPerTeam: parseInt(formData.lobbyMinPlayersPerTeam) || 1,
+        autoScheduleAfterHours: parseInt(formData.lobbyAutoScheduleHours) || 24,
+        autoNotify: formData.lobbyAutoNotify
+      };
+      // For full_lobby, startDate is TBD — set a far future placeholder
+      submitData.startDate = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+      submitData.endDate = new Date(Date.now() + 366 * 24 * 60 * 60 * 1000).toISOString();
+    } else {
+      submitData.maxParticipants = parseInt(formData.maxParticipants);
+      submitData.startDate = formData.startDate.toISOString();
+      submitData.endDate = formData.endDate.toISOString();
+    }
     // Remove undefined keys
     Object.keys(submitData).forEach(k => submitData[k] === undefined && delete submitData[k]);
 
@@ -587,46 +624,170 @@ const TournamentForm = () => {
               </CardContent>
             </Card>
 
-            {/* Schedule */}
+            {/* Scheduling Mode */}
             <Card sx={{ mt: 3 }}>
               <CardContent>
                 <Typography variant="h6" fontWeight="bold" gutterBottom>
-                  Schedule
+                  Scheduling Mode
                 </Typography>
-                
-                <Grid container spacing={2}>
-                  <Grid item xs={12} md={6}>
-                    <DateTimePicker
-                      label="Start Date & Time"
-                      value={formData.startDate}
-                      onChange={(value) => handleChange('startDate', value)}
-                      slotProps={{
-                        textField: {
-                          fullWidth: true,
-                          error: !!errors.startDate,
-                          helperText: errors.startDate,
-                          required: true
-                        }
+                <FormControl component="fieldset" sx={{ mb: 2 }}>
+                  <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                    <Box
+                      onClick={() => handleChange('schedulingMode', 'fixed_date')}
+                      sx={{
+                        flex: 1, minWidth: 200, p: 2, border: 2, borderRadius: 2, cursor: 'pointer',
+                        borderColor: formData.schedulingMode === 'fixed_date' ? 'primary.main' : 'divider',
+                        bgcolor: formData.schedulingMode === 'fixed_date' ? 'primary.50' : 'transparent',
+                        transition: 'all 0.2s'
                       }}
-                    />
-                  </Grid>
-                  
-                  <Grid item xs={12} md={6}>
-                    <DateTimePicker
-                      label="End Date & Time"
-                      value={formData.endDate}
-                      onChange={(value) => handleChange('endDate', value)}
-                      slotProps={{
-                        textField: {
-                          fullWidth: true,
-                          error: !!errors.endDate,
-                          helperText: errors.endDate,
-                          required: true
-                        }
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                        <Schedule color={formData.schedulingMode === 'fixed_date' ? 'primary' : 'disabled'} />
+                        <Typography fontWeight="bold" color={formData.schedulingMode === 'fixed_date' ? 'primary.main' : 'text.primary'}>
+                          Fixed Date
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" color="text.secondary">
+                        Traditional scheduling — set a fixed start date and time.
+                      </Typography>
+                    </Box>
+                    <Box
+                      onClick={() => handleChange('schedulingMode', 'full_lobby')}
+                      sx={{
+                        flex: 1, minWidth: 200, p: 2, border: 2, borderRadius: 2, cursor: 'pointer',
+                        borderColor: formData.schedulingMode === 'full_lobby' ? 'warning.main' : 'divider',
+                        bgcolor: formData.schedulingMode === 'full_lobby' ? 'warning.50' : 'transparent',
+                        transition: 'all 0.2s'
                       }}
-                    />
+                    >
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5 }}>
+                        <People color={formData.schedulingMode === 'full_lobby' ? 'warning' : 'disabled'} />
+                        <Typography fontWeight="bold" color={formData.schedulingMode === 'full_lobby' ? 'warning.dark' : 'text.primary'}>
+                          Full Lobby
+                        </Typography>
+                      </Box>
+                      <Typography variant="body2" color="text.secondary">
+                        Start when teams are ready — no fixed date. You generate the match date once the lobby fills.
+                      </Typography>
+                    </Box>
+                  </Box>
+                </FormControl>
+
+                {/* Fixed Date fields */}
+                {formData.schedulingMode === 'fixed_date' && (
+                  <Grid container spacing={2}>
+                    <Grid item xs={12} md={6}>
+                      <DateTimePicker
+                        label="Start Date & Time"
+                        value={formData.startDate}
+                        onChange={(value) => handleChange('startDate', value)}
+                        slotProps={{
+                          textField: {
+                            fullWidth: true,
+                            error: !!errors.startDate,
+                            helperText: errors.startDate,
+                            required: true
+                          }
+                        }}
+                      />
+                    </Grid>
+                    <Grid item xs={12} md={6}>
+                      <DateTimePicker
+                        label="End Date & Time"
+                        value={formData.endDate}
+                        onChange={(value) => handleChange('endDate', value)}
+                        slotProps={{
+                          textField: {
+                            fullWidth: true,
+                            error: !!errors.endDate,
+                            helperText: errors.endDate,
+                            required: true
+                          }
+                        }}
+                      />
+                    </Grid>
                   </Grid>
-                </Grid>
+                )}
+
+                {/* Full Lobby fields */}
+                {formData.schedulingMode === 'full_lobby' && (
+                  <Box>
+                    <Alert severity="info" sx={{ mb: 2 }}>
+                      Tournament opens for registration immediately. You generate the match date from the Admin Panel once all teams are ready.
+                    </Alert>
+                    <Grid container spacing={2}>
+                      <Grid item xs={12} sm={6} md={3}>
+                        <TextField
+                          fullWidth
+                          label="Total Teams"
+                          type="number"
+                          value={formData.lobbyTotalTeams}
+                          onChange={(e) => handleChange('lobbyTotalTeams', e.target.value)}
+                          error={!!errors.lobbyTotalTeams}
+                          helperText={errors.lobbyTotalTeams || 'e.g. 25'}
+                          inputProps={{ min: 2, max: 500 }}
+                          required
+                        />
+                      </Grid>
+                      <Grid item xs={12} sm={6} md={3}>
+                        <TextField
+                          fullWidth
+                          label="Players Per Team"
+                          type="number"
+                          value={formData.lobbyPlayersPerTeam}
+                          onChange={(e) => handleChange('lobbyPlayersPerTeam', e.target.value)}
+                          error={!!errors.lobbyPlayersPerTeam}
+                          helperText={errors.lobbyPlayersPerTeam || 'e.g. 4 for squad'}
+                          inputProps={{ min: 1, max: 20 }}
+                          required
+                        />
+                      </Grid>
+                      <Grid item xs={12} sm={6} md={3}>
+                        <TextField
+                          fullWidth
+                          label="Min Players Per Team"
+                          type="number"
+                          value={formData.lobbyMinPlayersPerTeam}
+                          onChange={(e) => handleChange('lobbyMinPlayersPerTeam', e.target.value)}
+                          error={!!errors.lobbyMinPlayersPerTeam}
+                          helperText={errors.lobbyMinPlayersPerTeam || 'Min needed to count team as ready'}
+                          inputProps={{ min: 1 }}
+                          required
+                        />
+                      </Grid>
+                      <Grid item xs={12} sm={6} md={3}>
+                        <TextField
+                          fullWidth
+                          label="Auto-schedule After (hours)"
+                          type="number"
+                          value={formData.lobbyAutoScheduleHours}
+                          onChange={(e) => handleChange('lobbyAutoScheduleHours', e.target.value)}
+                          helperText="After lobby fills, match defaults to next day 6 PM"
+                          inputProps={{ min: 1, max: 168 }}
+                        />
+                      </Grid>
+                      <Grid item xs={12}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 3, flexWrap: 'wrap' }}>
+                          <FormControlLabel
+                            control={
+                              <Switch
+                                checked={formData.lobbyAutoNotify}
+                                onChange={(e) => handleChange('lobbyAutoNotify', e.target.checked)}
+                                color="primary"
+                              />
+                            }
+                            label="Notify participants when match date is generated"
+                          />
+                          <Chip
+                            label={`Total Slots: ${(parseInt(formData.lobbyTotalTeams) || 0) * (parseInt(formData.lobbyPlayersPerTeam) || 0)}`}
+                            color="primary"
+                            variant="outlined"
+                          />
+                        </Box>
+                      </Grid>
+                    </Grid>
+                  </Box>
+                )}
               </CardContent>
             </Card>
 

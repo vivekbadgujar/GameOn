@@ -144,33 +144,66 @@ router.get('/', async (req, res) => {
     } : 'No tournaments');
 
     // Transform data for frontend compatibility
-    const transformedTournaments = tournaments.map(tournament => ({
-      _id: tournament._id,
-      title: tournament.title,
-      name: tournament.title, // Add name field for compatibility
-      description: tournament.description,
-      status: tournament.status,
-      game: tournament.game,
-      map: tournament.map || 'TBD',
-      teamType: tournament.tournamentType,
-      tournamentType: tournament.tournamentType,
-      maxParticipants: tournament.maxParticipants,
-      currentParticipants: tournament.currentParticipants,
-      participants: tournament.participants || [],
-      entryFee: tournament.entryFee,
-      prizePool: tournament.prizePool,
-      startDate: tournament.startDate,
-      endDate: tournament.endDate,
-      scheduledAt: tournament.startDate,
-      thumbnail: tournament.thumbnail || tournament.poster || tournament.posterUrl || '',
-      poster: tournament.thumbnail || tournament.poster || '',
-      posterUrl: tournament.thumbnail || tournament.posterUrl || '',
-      upiId: tournament.upiId || '',
-      qrCode: tournament.qrCode || tournament.upiQrImage || '',
-      upiQrImage: tournament.qrCode || tournament.upiQrImage || '',
-      rules: Array.isArray(tournament.rules) ? tournament.rules.join('\n') : tournament.rules,
-      createdAt: tournament.createdAt
-    }));
+    const transformedTournaments = tournaments.map(tournament => {
+      // Compute lobby progress for full_lobby tournaments
+      let lobbyProgress = null;
+      if (tournament.schedulingMode === 'full_lobby' && tournament.lobbyConfig) {
+        const cfg = tournament.lobbyConfig;
+        const totalTeams = cfg.totalTeams || 25;
+        const playersPerTeam = cfg.playersPerTeam || 4;
+        const minPlayersPerTeam = cfg.minPlayersPerTeam || 1;
+        // Count teams that have at least minPlayersPerTeam players
+        const teamCounts = {};
+        (tournament.participants || []).forEach(p => {
+          const team = p.teamNumber || p.slotNumber;
+          if (team) {
+            if (!teamCounts[team]) teamCounts[team] = 0;
+            teamCounts[team]++;
+          }
+        });
+        const teamsReady = Object.values(teamCounts).filter(count => count >= minPlayersPerTeam).length;
+        lobbyProgress = {
+          totalTeams,
+          teamsReady,
+          isComplete: teamsReady >= totalTeams,
+          scheduledMatchDate: cfg.scheduledMatchDate || null,
+          playersPerTeam,
+          minPlayersPerTeam
+        };
+      }
+
+      return {
+        _id: tournament._id,
+        title: tournament.title,
+        name: tournament.title, // Add name field for compatibility
+        description: tournament.description,
+        status: tournament.status,
+        game: tournament.game,
+        map: tournament.map || 'TBD',
+        teamType: tournament.tournamentType,
+        tournamentType: tournament.tournamentType,
+        maxParticipants: tournament.maxParticipants,
+        currentParticipants: tournament.currentParticipants,
+        participants: tournament.participants || [],
+        entryFee: tournament.entryFee,
+        prizePool: tournament.prizePool,
+        startDate: tournament.startDate,
+        endDate: tournament.endDate,
+        scheduledAt: tournament.startDate,
+        thumbnail: tournament.thumbnail || tournament.poster || tournament.posterUrl || '',
+        poster: tournament.thumbnail || tournament.poster || '',
+        posterUrl: tournament.thumbnail || tournament.posterUrl || '',
+        upiId: tournament.upiId || '',
+        qrCode: tournament.qrCode || tournament.upiQrImage || '',
+        upiQrImage: tournament.qrCode || tournament.upiQrImage || '',
+        rules: Array.isArray(tournament.rules) ? tournament.rules.join('\n') : tournament.rules,
+        // Scheduling fields
+        schedulingMode: tournament.schedulingMode || 'fixed_date',
+        lobbyConfig: tournament.lobbyConfig || null,
+        lobbyProgress,
+        createdAt: tournament.createdAt
+      };
+    });
     
     console.log('Transformed tournaments count:', transformedTournaments.length);
 
@@ -512,6 +545,70 @@ router.post('/:id/join', authenticateToken, async (req, res) => {
         slotNumber: slotNumber,
         tournament: tournament
       });
+    }
+
+    // Full Lobby completion check — only for full_lobby scheduling mode
+    if (tournament.schedulingMode === 'full_lobby' && tournament.lobbyConfig) {
+      try {
+        const cfg = tournament.lobbyConfig;
+        const totalTeams = cfg.totalTeams || 25;
+        const minPlayersPerTeam = cfg.minPlayersPerTeam || 1;
+
+        // Count teams and their occupancy
+        const teamCounts = {};
+        tournament.participants.forEach(p => {
+          const team = p.teamNumber || Math.ceil(p.slotNumber / (cfg.playersPerTeam || 4));
+          if (team) {
+            teamCounts[team] = (teamCounts[team] || 0) + 1;
+          }
+        });
+        const teamsReady = Object.values(teamCounts).filter(count => count >= minPlayersPerTeam).length;
+
+        // Update teamsReady in DB
+        tournament.lobbyConfig.teamsReady = teamsReady;
+
+        const isNowComplete = teamsReady >= totalTeams;
+        const wasComplete = cfg.lobbyCompleted || false;
+
+        if (isNowComplete && !wasComplete && !cfg.adminNotified) {
+          // Mark lobby as complete and notify admin
+          tournament.lobbyConfig.lobbyCompleted = true;
+          tournament.lobbyConfig.lobbyCompletedAt = new Date();
+          tournament.lobbyConfig.adminNotified = true;
+          await tournament.save();
+
+          if (io) {
+            // Notify all admins
+            io.emit('lobbyCompleted', {
+              type: 'lobbyCompleted',
+              tournamentId: id,
+              tournamentTitle: tournament.title,
+              teamsReady,
+              totalTeams,
+              message: `🎉 Lobby is full! "${tournament.title}" is ready to be scheduled. Go to the Admin Panel to generate a match date.`
+            });
+            // Broadcast updated tournament data to all frontend clients
+            io.emit('tournamentUpdated', {
+              type: 'tournamentUpdated',
+              data: tournament.toObject ? tournament.toObject() : tournament
+            });
+          }
+        } else {
+          // Just save the updated teamsReady count
+          await tournament.save();
+          if (io) {
+            // Broadcast lobby progress update
+            io.emit('lobbyProgressUpdated', {
+              tournamentId: id,
+              teamsReady,
+              totalTeams,
+              isComplete: isNowComplete
+            });
+          }
+        }
+      } catch (lobbyErr) {
+        console.warn('[Full Lobby] Error checking lobby completion:', lobbyErr.message);
+      }
     }
 
     res.json({

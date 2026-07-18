@@ -10,12 +10,12 @@ const validateTournament = [
   body('title')
     .trim()
     .notEmpty().withMessage('Title is required')
-    .isLength({ min: 3, max: 50 }).withMessage('Title must be between 3 and 50 characters'),
+    .isLength({ min: 3, max: 100 }).withMessage('Title must be between 3 and 100 characters'),
   
   body('description')
     .optional()
     .trim()
-    .isLength({ max: 500 }).withMessage('Description cannot exceed 500 characters'),
+    .isLength({ max: 1000 }).withMessage('Description cannot exceed 1000 characters'),
   
   body('game')
     .trim()
@@ -30,28 +30,19 @@ const validateTournament = [
   
   body('prizePool')
     .isNumeric().withMessage('Prize pool must be a number')
-    .custom(value => value > 0).withMessage('Prize pool must be greater than 0')
-    .custom((value, { req }) => {
-      const entryFee = parseFloat(req.body.entryFee) || 0;
-      const maxParticipants = parseInt(req.body.maxParticipants) || 1;
-      const totalPotential = entryFee * maxParticipants;
-      // Allow prize pool to be up to 150% of total potential (for sponsored tournaments)
-      return value <= (totalPotential * 1.5) || entryFee === 0;
-    }).withMessage('Prize pool is too high compared to entry fees'),
+    .custom(value => value > 0).withMessage('Prize pool must be greater than 0'),
   
   body('maxParticipants')
-    .isInt({ min: 2 }).withMessage('Minimum 2 participants required')
-    .custom(value => {
-      const validSizes = [2, 4, 8, 16, 32, 64, 100];
-      return validSizes.includes(Number(value));
-    }).withMessage('Invalid participant count. Must be one of: 2, 4, 8, 16, 32, 64, 100'),
+    .isInt({ min: 2, max: 10000 }).withMessage('Participants must be between 2 and 10000'),
   
+  // startDate is optional for full_lobby mode
   body('startDate')
+    .optional()
     .isISO8601().withMessage('Invalid start date format')
     .custom((value, { req }) => {
-      // Only enforce future-date check for creation (POST).
-      // On update (PUT/PATCH) the start date may already be in the past — don't reject it.
+      // Only enforce future-date check for creation (POST) with fixed_date mode.
       if (req.method === 'PUT' || req.method === 'PATCH') return true;
+      if (req.body.schedulingMode === 'full_lobby') return true;
       const startDate = new Date(value);
       const now = new Date();
       return startDate > now;
@@ -61,6 +52,7 @@ const validateTournament = [
     .optional()
     .isISO8601().withMessage('Invalid end date format')
     .custom((value, { req }) => {
+      if (!req.body.startDate) return true; // no startDate = full_lobby mode, skip validation
       const endDate = new Date(value);
       const startDate = new Date(req.body.startDate);
       return endDate > startDate;
@@ -87,6 +79,23 @@ const validateTournament = [
     .trim()
     .isLength({ max: 500 }).withMessage('QR code URL cannot exceed 500 characters'),
 
+  // Scheduling mode fields
+  body('schedulingMode')
+    .optional()
+    .isIn(['fixed_date', 'full_lobby']).withMessage('schedulingMode must be fixed_date or full_lobby'),
+
+  body('lobbyConfig.totalTeams')
+    .optional()
+    .isInt({ min: 2, max: 500 }).withMessage('Total teams must be between 2 and 500'),
+
+  body('lobbyConfig.playersPerTeam')
+    .optional()
+    .isInt({ min: 1, max: 20 }).withMessage('Players per team must be between 1 and 20'),
+
+  body('lobbyConfig.minPlayersPerTeam')
+    .optional()
+    .isInt({ min: 1 }).withMessage('Minimum players per team must be at least 1'),
+
   // Legacy field aliases — still accepted but silently ignored
   body('upiQrImage').optional(),
   body('poster').optional(),
@@ -97,13 +106,11 @@ const validateTournament = [
 const validateRoomDetails = [
   body('roomId')
     .trim()
-    .notEmpty().withMessage('Room ID is required')
-    .matches(/^[A-Za-z0-9]{6,12}$/).withMessage('Invalid room ID format'),
+    .notEmpty().withMessage('Room ID is required'),
   
   body('password')
     .trim()
     .notEmpty().withMessage('Room password is required')
-    .matches(/^[A-Za-z0-9]{4,8}$/).withMessage('Invalid password format')
 ];
 
 // Validation for winner distribution
@@ -117,7 +124,7 @@ const validateWinnerDistribution = [
       }
       if (value) {
         const totalPrize = value.reduce((sum, winner) => sum + (winner.prize || 0), 0);
-        const tournament = req.tournament; // Assuming tournament is attached in previous middleware
+        const tournament = req.tournament;
         if (totalPrize > tournament.prizePool) {
           throw new Error('Total distributed prize cannot exceed prize pool');
         }

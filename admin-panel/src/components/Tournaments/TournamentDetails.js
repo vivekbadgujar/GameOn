@@ -262,7 +262,27 @@ const TournamentDetails = () => {
         <Typography variant="h4" component="h1" sx={{ flexGrow: 1 }}>
           {tournamentData?.title}
         </Typography>
+
         {/* Tournament Status Buttons */}
+        {tournamentData?.schedulingMode === 'full_lobby' && tournamentData?.lobbyConfig?.lobbyCompleted && !tournamentData?.lobbyConfig?.scheduledMatchDate && (
+          <Button
+            variant="contained"
+            color="warning"
+            startIcon={<Schedule />}
+            onClick={async () => {
+              try {
+                // By default, backend sets it to next day 6 PM
+                await tournamentAPI.generateMatchDate(tournamentId, {});
+                showSuccess('Match date generated successfully. Participants have been notified.');
+                window.location.reload();
+              } catch (error) {
+                showError(error.response?.data?.message || 'Failed to generate match date');
+              }
+            }}
+          >
+            Generate Match Date
+          </Button>
+        )}
         {canCompleteTournament && (
           <Button
             variant="contained"
@@ -372,11 +392,15 @@ const TournamentDetails = () => {
                 </Grid>
                 <Grid item xs={6} sm={3}>
                   <Box sx={{ textAlign: 'center' }}>
-                    <Typography variant="h6">
-                      {dayjs(tournamentData?.startDate).format('DD/MM')}
+                    <Typography variant="h6" color={tournamentData?.schedulingMode === 'full_lobby' && !tournamentData?.lobbyConfig?.scheduledMatchDate ? 'warning.main' : 'text.primary'}>
+                      {tournamentData?.schedulingMode === 'full_lobby'
+                        ? (tournamentData?.lobbyConfig?.scheduledMatchDate
+                            ? dayjs(tournamentData.lobbyConfig.scheduledMatchDate).format('DD/MM HH:mm')
+                            : 'TBD (Lobby)')
+                        : dayjs(tournamentData?.startDate).format('DD/MM')}
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      Start Date
+                      {tournamentData?.schedulingMode === 'full_lobby' ? 'Match Date' : 'Start Date'}
                     </Typography>
                   </Box>
                 </Grid>

@@ -165,70 +165,80 @@ const TournamentCardRedesigned = ({
             </div>
           </div>
 
-          {/* Registration Progress */}
-          <div className="mb-4">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center space-x-2">
-                <Users className="w-4 h-4 text-purple-400" />
-                <span className="text-white/80 text-sm">Registration</span>
+          {/* Registration or Lobby Progress */}
+          {tournament.schedulingMode === 'full_lobby' && tournament.lobbyProgress ? (
+            <div className="mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center space-x-2">
+                  <Users className="w-4 h-4 text-orange-400" />
+                  <span className="text-white/80 text-sm">Lobby Progress</span>
+                </div>
+                <span className="text-white/60 text-sm">
+                  {tournament.lobbyProgress.teamsReady}/{tournament.lobbyProgress.totalTeams} Teams
+                </span>
               </div>
-              <span className="text-white/60 text-sm">
-                {tournament.participants?.length || tournament.currentParticipants || 0}/{tournament.maxParticipants || 100}
-              </span>
+              <div className="w-full bg-white/10 rounded-full h-2">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${Math.min(100, (tournament.lobbyProgress.teamsReady / tournament.lobbyProgress.totalTeams) * 100)}%` }}
+                  transition={{ duration: 1, delay: 0.5 + index * 0.1 }}
+                  className={`h-2 rounded-full ${tournament.lobbyProgress.isComplete ? 'bg-green-400' : 'bg-gradient-to-r from-orange-500 to-yellow-400'}`}
+                />
+              </div>
+              {tournament.lobbyProgress.scheduledMatchDate ? (
+                <p className="text-green-400 text-xs mt-1">
+                  🗓 {new Date(tournament.lobbyProgress.scheduledMatchDate).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+                </p>
+              ) : (
+                <p className="text-white/40 text-xs mt-1">
+                  {tournament.lobbyProgress.isComplete ? '✅ Lobby full! Scheduling match...' : 'Match scheduled within 24h after all teams join.'}
+                </p>
+              )}
             </div>
-            <div className="w-full bg-white/10 rounded-full h-2">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${getProgressPercentage()}%` }}
-                transition={{ duration: 1, delay: 0.5 + index * 0.1 }}
-                className={`h-2 rounded-full ${
-                  isFull() 
-                    ? 'bg-red-500' 
-                    : isAlmostFull() 
-                    ? 'bg-yellow-500' 
-                    : 'bg-gradient-to-r from-blue-500 to-cyan-400'
-                }`}
-              />
+          ) : (
+            <div className="mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center space-x-2">
+                  <Users className="w-4 h-4 text-purple-400" />
+                  <span className="text-white/80 text-sm">Registration</span>
+                </div>
+                <span className="text-white/60 text-sm">
+                  {tournament.participants?.length || tournament.currentParticipants || 0}/{tournament.maxParticipants || 100}
+                </span>
+              </div>
+              <div className="w-full bg-white/10 rounded-full h-2">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${getProgressPercentage()}%` }}
+                  transition={{ duration: 1, delay: 0.5 + index * 0.1 }}
+                  className={`h-2 rounded-full ${
+                    isFull() 
+                      ? 'bg-red-500' 
+                      : isAlmostFull() 
+                      ? 'bg-yellow-500' 
+                      : 'bg-gradient-to-r from-blue-500 to-cyan-400'
+                  }`}
+                />
+              </div>
+              {isAlmostFull() && !isFull() && (
+                <p className="text-yellow-400 text-xs mt-1 flex items-center space-x-1">
+                  <Zap className="w-3 h-3" />
+                  <span>Filling fast!</span>
+                </p>
+              )}
+              {isFull() && (
+                <p className="text-red-400 text-xs mt-1 flex items-center space-x-1">
+                  <AlertCircle className="w-3 h-3" />
+                  <span>Tournament full</span>
+                </p>
+              )}
             </div>
-            {isAlmostFull() && !isFull() && (
-              <p className="text-yellow-400 text-xs mt-1 flex items-center space-x-1">
-                <Zap className="w-3 h-3" />
-                <span>Filling fast!</span>
-              </p>
-            )}
-            {isFull() && (
-              <p className="text-red-400 text-xs mt-1 flex items-center space-x-1">
-                <AlertCircle className="w-3 h-3" />
-                <span>Tournament full</span>
-              </p>
-            )}
-          </div>
+          )}
 
           {/* Action Button */}
           <div className="mt-auto">
-            {userParticipation ? (
-              <div className="flex space-x-2">
-                <div className="flex-1 py-3 px-4 bg-green-500/20 border border-green-500/30 rounded-xl text-center">
-                  <div className="flex items-center justify-center space-x-2 text-green-400 font-semibold">
-                    <CheckCircle className="w-4 h-4" />
-                    <span>Already Registered</span>
-                  </div>
-                </div>
-                {['upcoming', 'active', 'registration', 'live'].includes(tournament.status?.toLowerCase()) && (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      setSlotEditOpen(true);
-                    }}
-                    className="py-3 px-4 bg-blue-500/20 border border-blue-500/30 rounded-xl hover:bg-blue-500/30 transition-all duration-300"
-                    title="Edit Slot Position"
-                  >
-                    <Edit className="w-4 h-4 text-blue-400" />
-                  </button>
-                )}
-              </div>
-            ) : tournament.status === 'completed' ? (
+            {/* COMPLETED: always show View Results regardless of registration status */}
+            {tournament.status === 'completed' || tournament.status === 'finished' ? (
               <div
                 onClick={(e) => {
                   e.preventDefault();
@@ -245,6 +255,28 @@ const TournamentCardRedesigned = ({
                   <Trophy className="w-4 h-4" />
                   <span>View Results</span>
                 </div>
+              </div>
+            ) : userParticipation ? (
+              <div className="flex space-x-2">
+                <div className="flex-1 py-3 px-4 bg-green-500/20 border border-green-500/30 rounded-xl text-center">
+                  <div className="flex items-center justify-center space-x-2 text-green-400 font-semibold">
+                    <CheckCircle className="w-4 h-4" />
+                    <span>Already Registered</span>
+                  </div>
+                </div>
+                {['upcoming', 'active', 'registration_open', 'registration_closed', 'live'].includes(tournament.status?.toLowerCase()) && (
+                  <button
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setSlotEditOpen(true);
+                    }}
+                    className="py-3 px-4 bg-blue-500/20 border border-blue-500/30 rounded-xl hover:bg-blue-500/30 transition-all duration-300"
+                    title="Edit Slot Position"
+                  >
+                    <Edit className="w-4 h-4 text-blue-400" />
+                  </button>
+                )}
               </div>
             ) : isFull() ? (
               <div className="w-full py-3 px-4 bg-red-500/20 border border-red-500/30 rounded-xl text-center">

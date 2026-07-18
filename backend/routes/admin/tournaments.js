@@ -502,8 +502,27 @@ router.post('/',
         thumbnail: req.body.thumbnail || req.body.poster || req.body.posterUrl || req.body.image || '',
         qrCode: req.body.qrCode || req.body.upiQrImage || req.body.upi_qr_image || '',
         media: req.body.media || [],
-        upiId: typeof req.body.upiId === 'string' ? req.body.upiId.trim() : (req.body.upi_id || '')
+        upiId: typeof req.body.upiId === 'string' ? req.body.upiId.trim() : (req.body.upi_id || ''),
+        // Scheduling mode fields
+        schedulingMode: req.body.schedulingMode || 'fixed_date',
+        lobbyConfig: req.body.lobbyConfig ? {
+          totalTeams: parseInt(req.body.lobbyConfig.totalTeams) || 25,
+          playersPerTeam: parseInt(req.body.lobbyConfig.playersPerTeam) || 4,
+          minPlayersPerTeam: parseInt(req.body.lobbyConfig.minPlayersPerTeam) || 1,
+          autoScheduleAfterHours: parseInt(req.body.lobbyConfig.autoScheduleAfterHours) || 24,
+          autoNotify: req.body.lobbyConfig.autoNotify !== false,
+          lobbyCompleted: false,
+          teamsReady: 0,
+          adminNotified: false
+        } : undefined
       };
+
+      // For full_lobby mode, override maxParticipants to match totalTeams * playersPerTeam
+      if (tournamentData.schedulingMode === 'full_lobby' && tournamentData.lobbyConfig) {
+        tournamentData.maxParticipants = tournamentData.lobbyConfig.totalTeams * tournamentData.lobbyConfig.playersPerTeam;
+        // full_lobby tournaments start as registration_open immediately
+        tournamentData.status = 'registration_open';
+      }
 
       // Debug logging for image fields
       console.log('Tournament Creation - Image Fields Debug:');
@@ -614,7 +633,7 @@ router.put('/:id',
 
       // If tournament is live, only allow updating certain fields
       if (tournament.status === 'live') {
-        const allowedUpdates = ['endDate', 'rules', 'roomDetails', 'upiId', 'qrCode', 'thumbnail', 'media'];
+        const allowedUpdates = ['endDate', 'rules', 'roomDetails', 'upiId', 'qrCode', 'thumbnail', 'media', 'lobbyConfig', 'schedulingMode'];
         Object.keys(updates).forEach(key => {
           if (!allowedUpdates.includes(key)) {
             delete updates[key];
@@ -669,6 +688,23 @@ router.put('/:id',
           // credentialsReleased is true whenever both roomId and password exist
           credentialsReleased: !!(roomId || tournament.roomDetails?.roomId) && !!(password || tournament.roomDetails?.password)
         };
+      }
+
+      // Handle lobbyConfig update — merge with existing to preserve computed state
+      if (updates.lobbyConfig) {
+        const incoming = updates.lobbyConfig;
+        updates.lobbyConfig = {
+          ...(tournament.lobbyConfig?.toObject ? tournament.lobbyConfig.toObject() : tournament.lobbyConfig || {}),
+          totalTeams: incoming.totalTeams !== undefined ? parseInt(incoming.totalTeams) : tournament.lobbyConfig?.totalTeams,
+          playersPerTeam: incoming.playersPerTeam !== undefined ? parseInt(incoming.playersPerTeam) : tournament.lobbyConfig?.playersPerTeam,
+          minPlayersPerTeam: incoming.minPlayersPerTeam !== undefined ? parseInt(incoming.minPlayersPerTeam) : tournament.lobbyConfig?.minPlayersPerTeam,
+          autoScheduleAfterHours: incoming.autoScheduleAfterHours !== undefined ? parseInt(incoming.autoScheduleAfterHours) : tournament.lobbyConfig?.autoScheduleAfterHours,
+          autoNotify: incoming.autoNotify !== undefined ? incoming.autoNotify : tournament.lobbyConfig?.autoNotify
+        };
+        // Update maxParticipants to match teams × playersPerTeam for full_lobby
+        if (tournament.schedulingMode === 'full_lobby' || updates.schedulingMode === 'full_lobby') {
+          updates.maxParticipants = updates.lobbyConfig.totalTeams * updates.lobbyConfig.playersPerTeam;
+        }
       }
 
       Object.assign(tournament, updates);
@@ -1616,6 +1652,104 @@ router.post('/:id/video',
         message: 'Failed to add video to tournament',
         error: error.message
       });
+    }
+  }
+);
+
+// Generate match date for a Full Lobby tournament (called by admin after lobby is complete)
+router.post('/:id/generate-match-date',
+  requirePermission('tournaments_manage'),
+  auditLog('generate_match_date'),
+  async (req, res) => {
+    try {
+      const tournamentId = req.params.id;
+      const tournament = await Tournament.findById(tournamentId).populate('participants.user', 'username email');
+
+      if (!tournament) {
+        return res.status(404).json({ success: false, message: 'Tournament not found' });
+      }
+
+      if (tournament.schedulingMode !== 'full_lobby') {
+        return res.status(400).json({ success: false, message: 'This endpoint is only for Full Lobby tournaments.' });
+      }
+
+      // Admin can pass a custom date, otherwise default to next day at 18:00 IST
+      let scheduledMatchDate;
+      if (req.body.scheduledMatchDate) {
+        scheduledMatchDate = new Date(req.body.scheduledMatchDate);
+      } else {
+        // Default: tomorrow at 6:00 PM (18:00) IST = 12:30 UTC
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        tomorrow.setUTCHours(12, 30, 0, 0); // 18:00 IST = 12:30 UTC
+        scheduledMatchDate = tomorrow;
+      }
+
+      // Update lobbyConfig and startDate
+      tournament.lobbyConfig = {
+        ...(tournament.lobbyConfig?.toObject ? tournament.lobbyConfig.toObject() : tournament.lobbyConfig || {}),
+        scheduledMatchDate,
+        matchScheduledAt: new Date()
+      };
+      tournament.startDate = scheduledMatchDate;
+      tournament.status = 'upcoming'; // Move to upcoming now that date is set
+
+      await tournament.save();
+
+      // Emit socket events for real-time frontend update
+      const io = req.app.get('io');
+      if (io) {
+        const tournamentObj = tournament.toObject ? tournament.toObject() : tournament;
+        io.emit('tournamentUpdated', { type: 'tournamentUpdated', data: tournamentObj });
+        io.to(`tournament_${tournamentId}`).emit('tournamentUpdated', { type: 'tournamentUpdated', data: tournamentObj });
+        // Special event for match scheduling
+        io.emit('matchDateScheduled', {
+          tournamentId,
+          tournamentTitle: tournament.title,
+          scheduledMatchDate,
+          message: `Match for "${tournament.title}" has been scheduled for ${scheduledMatchDate.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`
+        });
+        io.to(`tournament_${tournamentId}`).emit('matchDateScheduled', {
+          tournamentId,
+          tournamentTitle: tournament.title,
+          scheduledMatchDate,
+          message: `Match for "${tournament.title}" has been scheduled for ${scheduledMatchDate.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}`
+        });
+      }
+
+      // Create in-app notifications for all participants
+      if (tournament.lobbyConfig?.autoNotify !== false) {
+        const Notification = (() => { try { return require('../../models/Notification'); } catch { return null; } })();
+        if (Notification) {
+          const participantUserIds = (tournament.participants || []).map(p => p.user?._id || p.user).filter(Boolean);
+          const notifications = participantUserIds.map(userId => ({
+            user: userId,
+            type: 'tournament_scheduled',
+            title: '🗓 Match Scheduled!',
+            message: `Your tournament "${tournament.title}" has been scheduled! Match starts on ${scheduledMatchDate.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })}.`,
+            data: { tournamentId, scheduledMatchDate },
+            read: false
+          }));
+          try {
+            await Notification.insertMany(notifications, { ordered: false });
+          } catch (notifErr) {
+            console.warn('Could not create notifications:', notifErr.message);
+          }
+        }
+      }
+
+      res.json({
+        success: true,
+        message: 'Match date generated and players notified',
+        data: {
+          tournamentId,
+          scheduledMatchDate,
+          matchScheduledAt: tournament.lobbyConfig.matchScheduledAt
+        }
+      });
+    } catch (error) {
+      console.error('Error generating match date:', error);
+      res.status(500).json({ success: false, message: 'Failed to generate match date', error: error.message });
     }
   }
 );

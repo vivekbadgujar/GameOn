@@ -77,6 +77,26 @@ const TournamentSchema = new mongoose.Schema({
     enum: ['draft', 'upcoming', 'registration_open', 'registration_closed', 'live', 'completed', 'archived', 'cancelled'],
     default: 'draft'
   },
+  // Scheduling mode — 'fixed_date' (default) or 'full_lobby' (starts after lobby fills)
+  schedulingMode: {
+    type: String,
+    enum: ['fixed_date', 'full_lobby'],
+    default: 'fixed_date'
+  },
+  // Full Lobby scheduling configuration
+  lobbyConfig: {
+    totalTeams: { type: Number, default: 25 },
+    playersPerTeam: { type: Number, default: 4 },
+    minPlayersPerTeam: { type: Number, default: 1 }, // minimum per team to count as "ready"
+    autoScheduleAfterHours: { type: Number, default: 24 }, // hours after lobby completion to schedule
+    autoNotify: { type: Boolean, default: true },
+    lobbyCompleted: { type: Boolean, default: false },
+    lobbyCompletedAt: { type: Date },
+    teamsReady: { type: Number, default: 0 }, // cached count of teams meeting minimum
+    scheduledMatchDate: { type: Date }, // set when admin generates the match date
+    matchScheduledAt: { type: Date },   // timestamp when admin clicked "Generate"
+    adminNotified: { type: Boolean, default: false } // whether admin was notified of lobby completion
+  },
   isVisible: {
     type: Boolean,
     default: true

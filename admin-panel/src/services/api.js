@@ -113,6 +113,7 @@ export const tournamentAPI = {
   postResult: (id, result) => api.post(`/admin/tournaments/${id}/results`, result),
   getParticipants: (id) => api.get(`/admin/tournaments/${id}/participants`),
   releaseCredentials: (id) => api.post(`/admin/tournaments/${id}/release-credentials`),
+  generateMatchDate: (id, payload) => api.post(`/admin/tournaments/${id}/generate-match-date`, payload),
   uploadPaymentQr: (file) => {
     const formData = new FormData();
     formData.append('upiQrImage', file);

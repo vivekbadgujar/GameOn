@@ -202,8 +202,36 @@ const TournamentCard = ({ tournament, isAuthenticated, onRequireAuth }) => {
           </div>
         </div>
 
-        {/* Progress Bar */}
-        {tournament.maxParticipants && (
+        {/* Progress Bar — lobby progress for full_lobby, standard for others */}
+        {tournament.schedulingMode === 'full_lobby' && tournament.lobbyProgress ? (
+          <div className="mb-6">
+            <div className="flex justify-between text-sm text-white/60 mb-1">
+              <span>Lobby Progress</span>
+              <span>{tournament.lobbyProgress.teamsReady} / {tournament.lobbyProgress.totalTeams} Teams Ready</span>
+            </div>
+            <div className="w-full bg-white/10 rounded-full h-2 mb-2">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ 
+                  width: `${Math.min(100, (tournament.lobbyProgress.teamsReady / tournament.lobbyProgress.totalTeams) * 100)}%` 
+                }}
+                transition={{ duration: 1, delay: 0.5 }}
+                className={`h-2 rounded-full ${tournament.lobbyProgress.isComplete ? 'bg-green-400' : 'bg-gradient-to-r from-orange-500 to-yellow-400'}`}
+              />
+            </div>
+            {tournament.lobbyProgress.scheduledMatchDate ? (
+              <p className="text-green-400 text-xs">
+                🗓 Match scheduled: {new Date(tournament.lobbyProgress.scheduledMatchDate).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+              </p>
+            ) : (
+              <p className="text-white/50 text-xs">
+                {tournament.lobbyProgress.isComplete 
+                  ? '✅ Lobby full! Match date being generated...'
+                  : 'Match scheduled within 24h after all teams are ready.'}
+              </p>
+            )}
+          </div>
+        ) : tournament.maxParticipants ? (
           <div className="mb-6">
             <div className="flex justify-between text-sm text-white/60 mb-2">
               <span>Registration Progress</span>
@@ -222,11 +250,20 @@ const TournamentCard = ({ tournament, isAuthenticated, onRequireAuth }) => {
               />
             </div>
           </div>
-        )}
+        ) : null}
 
         {/* Action Button */}
         <div className="mt-auto">
-        {isAuthenticated ? (
+        {/* COMPLETED: always show View Results, regardless of registration status */}
+        {tournament.status === 'completed' || tournament.status === 'finished' ? (
+          <Link
+            href={`/tournaments/${tournament._id}/result`}
+            className="w-full btn-primary flex items-center justify-center space-x-2"
+          >
+            <Trophy className="w-4 h-4" />
+            <span>View Results</span>
+          </Link>
+        ) : isAuthenticated ? (
           hasJoined ? (
             <div className="space-y-2">
               <div className="w-full bg-green-500/20 border border-green-500/30 rounded-xl py-3 px-4 text-center">
@@ -235,7 +272,7 @@ const TournamentCard = ({ tournament, isAuthenticated, onRequireAuth }) => {
                   <span>Already Registered</span>
                 </div>
               </div>
-              {paymentStatus === 'completed' && ['upcoming', 'active', 'registration', 'live'].includes(tournament.status?.toLowerCase()) && (
+              {['upcoming', 'active', 'registration_open', 'registration_closed', 'live'].includes(tournament.status?.toLowerCase()) && (
                 <div className="flex flex-col sm:flex-row gap-2">
                   <Link
                     href={`/tournaments/${tournament._id}/room-lobby`}
@@ -258,11 +295,7 @@ const TournamentCard = ({ tournament, isAuthenticated, onRequireAuth }) => {
             </div>
           ) : (
             <Link
-              href={
-                tournament.status === 'completed' || tournament.status === 'finished'
-                  ? `/tournaments/${tournament._id}/result`
-                  : `/tournaments/${tournament._id}`
-              }
+              href={`/tournaments/${tournament._id}`}
               className="w-full btn-primary flex items-center justify-center space-x-2"
             >
               {tournament.status === 'live' || tournament.status === 'ongoing' ? (
@@ -270,15 +303,10 @@ const TournamentCard = ({ tournament, isAuthenticated, onRequireAuth }) => {
                   <Play className="w-4 h-4" />
                   <span>Join Live</span>
                 </>
-              ) : tournament.status === 'upcoming' || tournament.status === 'registration' ? (
+              ) : (
                 <>
                   <Trophy className="w-4 h-4" />
                   <span>Register Now</span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="w-4 h-4" />
-                  <span>View Results</span>
                 </>
               )}
             </Link>
