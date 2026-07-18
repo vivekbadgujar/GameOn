@@ -192,6 +192,8 @@ export const mediaAPI = {
   toggleVisibility: (id, isVisible) => api.patch(`/admin/media/${id}/visibility`, { isVisible }),
   // Purge orphaned media records (stale/old posts with no valid admin uploader)
   purgeOrphaned: () => api.post('/admin/media/purge-orphaned'),
+  // Nuclear option: delete ALL media records from the database
+  purgeAll: () => api.delete('/admin/media/purge-all'),
 };
 
 // Tournament Video APIs (videoAPI = alias)

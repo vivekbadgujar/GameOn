@@ -71,10 +71,12 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
     switch (status?.toLowerCase()) {
       case 'upcoming':
         return theme.palette.info.main;
+      case 'registration_open':
+        return theme.palette.warning.main;
+      case 'registration_closed':
+        return theme.palette.warning.dark;
       case 'live':
         return theme.palette.error.main;
-      case 'completed':
-        return theme.palette.success.main;
       default:
         return theme.palette.grey[500];
     }
@@ -181,30 +183,7 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                 {tournament.title}
               </Typography>
 
-              {tournament.status === 'completed' && Array.isArray(tournament.participants) && user?._id && (
-                (() => {
-                  const participation = tournament.participants.find((p) => {
-                    const pid = p?.user?._id || p?.user || p?.userId;
-                    return pid?.toString() === user._id.toString();
-                  });
-                  const finalPosition = participation?.rank;
-                  if (!finalPosition) return null;
-                  return (
-                    <Box
-                      sx={{
-                        bgcolor: alpha(theme.palette.success.main, 0.1),
-                        borderRadius: 1,
-                        p: 1.5,
-                        mb: 1
-                      }}
-                    >
-                      <Typography variant="body2" color="success.main" fontWeight="bold">
-                        Final Position: #{finalPosition}
-                      </Typography>
-                    </Box>
-                  );
-                })()
-              )}
+              {/* Completed tournament rank — filtered out server-side; kept for safety */}
 
               <Box display="flex" gap={2} mb={2}>
                 <Box display="flex" alignItems="center" gap={0.5}>
@@ -283,7 +262,8 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
               </Box>
               
               <Box display="flex" gap={1}>
-                {['upcoming', 'registration', 'active'].includes(tournament.status?.toLowerCase()) && (
+                {/* Show lobby & slot-edit for all active tournament statuses */}
+                {['upcoming', 'registration_open', 'registration_closed', 'live'].includes(tournament.status?.toLowerCase()) && (
                   <>
                     <Tooltip title="Edit Slot Position">
                       <IconButton 
@@ -314,23 +294,6 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                       </IconButton>
                     </Tooltip>
                   </>
-                )}
-                
-                {tournament.status === 'completed' && (
-                  <Tooltip title="View Results">
-                    <IconButton 
-                      color="success"
-                      onClick={() => handleViewResults(tournament)}
-                      sx={{
-                        bgcolor: alpha(theme.palette.success.main, 0.1),
-                        '&:hover': {
-                          bgcolor: alpha(theme.palette.success.main, 0.2)
-                        }
-                      }}
-                    >
-                      <EmojiEvents />
-                    </IconButton>
-                  </Tooltip>
                 )}
               </Box>
             </CardActions>

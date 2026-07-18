@@ -1636,10 +1636,16 @@ router.post('/:id/release-credentials',
         });
       }
 
-      // Generate new room credentials
+      // Use existing admin-set credentials if available; only auto-generate if none exist.
+      // This ensures that if admin already entered a Room ID and Password via the edit form,
+      // those values are preserved and just marked as released.
+      const existingRoomId = tournament.roomDetails?.roomId?.trim();
+      const existingPassword = tournament.roomDetails?.password?.trim();
+
       const roomCredentials = {
-        roomId: `ROOM${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
-        password: `PASS${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
+        roomId: existingRoomId || `ROOM${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
+        password: existingPassword || `PASS${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
+        credentialsReleased: true,
         releasedAt: new Date(),
         releasedBy: req.admin._id
       };

@@ -155,6 +155,21 @@ const MediaUpload = () => {
     }
   });
 
+  // Purge ALL media mutation (nuclear option)
+  const [purgeAllResult, setPurgeAllResult] = React.useState(null);
+  const [purgeAllConfirmOpen, setPurgeAllConfirmOpen] = React.useState(false);
+  const purgeAllMutation = useMutation({
+    mutationFn: () => mediaAPI.purgeAll(),
+    onSuccess: (response) => {
+      queryClient.invalidateQueries(['media-files']);
+      const count = response?.data?.count ?? 0;
+      setPurgeAllResult(`Permanently deleted ${count} media record(s). The gallery is now empty.`);
+    },
+    onError: (err) => {
+      setPurgeAllResult('Error: ' + (err?.response?.data?.message || err.message || 'Failed to purge all media'));
+    }
+  });
+
   const handleFileSelect = (event) => {
     const file = event.target.files[0];
     if (file) {
@@ -296,6 +311,17 @@ const MediaUpload = () => {
               {purgeMutation.isLoading ? 'Purging...' : 'Purge Orphaned'}
             </Button>
           </Tooltip>
+          <Tooltip title="DANGER: Permanently delete ALL media from the database (cannot be undone)">
+            <Button
+              variant="outlined"
+              color="error"
+              startIcon={<Delete />}
+              onClick={() => { setPurgeAllResult(null); setPurgeAllConfirmOpen(true); }}
+              disabled={purgeAllMutation.isLoading}
+            >
+              Purge All Media
+            </Button>
+          </Tooltip>
           <Button
             variant="contained"
             startIcon={<Add />}
@@ -312,7 +338,7 @@ const MediaUpload = () => {
         </Box>
       </Box>
 
-      {/* Purge Result Banner */}
+      {/* Purge Orphaned Result Banner */}
       {purgeResult && (
         <Alert
           severity={purgeResult.startsWith('Error') ? 'error' : 'success'}
@@ -322,6 +348,42 @@ const MediaUpload = () => {
           {purgeResult}
         </Alert>
       )}
+
+      {/* Purge All Result Banner */}
+      {purgeAllResult && (
+        <Alert
+          severity={purgeAllResult.startsWith('Error') ? 'error' : 'success'}
+          onClose={() => setPurgeAllResult(null)}
+          sx={{ mb: 2 }}
+        >
+          {purgeAllResult}
+        </Alert>
+      )}
+
+      {/* Purge All Confirmation Dialog */}
+      <Dialog open={purgeAllConfirmOpen} onClose={() => setPurgeAllConfirmOpen(false)}>
+        <DialogTitle sx={{ color: 'error.main' }}>⚠️ Permanently Delete ALL Media?</DialogTitle>
+        <DialogContent>
+          <Typography>
+            This will permanently remove <strong>every media file record</strong> from the database.
+            The gallery will be completely empty after this action. This <strong>cannot be undone</strong>.
+          </Typography>
+          <Typography sx={{ mt: 2, color: 'warning.main' }}>
+            Note: Files on Cloudinary will NOT be deleted, only the database records.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setPurgeAllConfirmOpen(false)}>Cancel</Button>
+          <Button
+            color="error"
+            variant="contained"
+            disabled={purgeAllMutation.isLoading}
+            onClick={() => { setPurgeAllConfirmOpen(false); purgeAllMutation.mutate(); }}
+          >
+            {purgeAllMutation.isLoading ? 'Deleting...' : 'Yes, Delete All'}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       {/* Stats Cards */}
       <Grid container spacing={3} sx={{ mb: 4 }}>

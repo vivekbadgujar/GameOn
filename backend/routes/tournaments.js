@@ -431,17 +431,9 @@ router.post('/:id/join', authenticateToken, async (req, res) => {
     // Save tournament
     await tournament.save();
 
-    // Generate room credentials if close to start time (for demo)
-    const roomCredentials = {
-      roomId: `ROOM${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
-      password: `PASS${Math.random().toString(36).substr(2, 6).toUpperCase()}`
-    };
-
-    // Update tournament with room details if not already set
-    if (!tournament.roomDetails || !tournament.roomDetails.roomId) {
-      tournament.roomDetails = roomCredentials;
-      await tournament.save();
-    }
+    // NOTE: Room credentials are ONLY set by admin via the tournament update endpoint.
+    // Auto-generating random room credentials here would overwrite admin-configured values.
+    // Do NOT generate or save room credentials on user join.
 
     // Auto-assign player to room slot after successful payment
     try {
@@ -899,10 +891,13 @@ router.post('/:id/release-credentials', authenticateToken, async (req, res) => {
       });
     }
 
-    // Generate new room credentials
+    // Use existing admin-set credentials if available; only auto-generate if none exist
+    const existingRoomId = tournament.roomDetails?.roomId?.trim();
+    const existingPassword = tournament.roomDetails?.password?.trim();
+
     const roomCredentials = {
-      roomId: `ROOM${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
-      password: `PASS${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
+      roomId: existingRoomId || `ROOM${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
+      password: existingPassword || `PASS${Math.random().toString(36).substr(2, 6).toUpperCase()}`,
       credentialsReleased: true,
       releasedAt: new Date()
     };
