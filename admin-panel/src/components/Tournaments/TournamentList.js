@@ -118,14 +118,14 @@ const TournamentList = () => {
     };
   }, [refetch]);
 
-  // Get status for current tab
-  const getStatusForTab = (tabIndex) => {
+  // Get status array for current tab
+  const getStatusesForTab = (tabIndex) => {
     switch (tabIndex) {
-      case 0: return 'upcoming'; // Active
-      case 1: return 'live';     // Live
-      case 2: return 'completed'; // Completed
-      case 3: return 'cancelled'; // Cancelled
-      default: return 'all';
+      case 0: return ['upcoming', 'registration_open', 'registration_closed', 'active']; // Active
+      case 1: return ['live', 'ongoing'];     // Live
+      case 2: return ['completed', 'finished']; // Completed
+      case 3: return ['cancelled']; // Cancelled
+      default: return []; // all
     }
   };
 
@@ -136,12 +136,18 @@ const TournamentList = () => {
                        tournamentsData?.data?.tournaments || 
                        tournamentsData?.data || 
                        [];
-    console.log('TournamentList: Getting tab counts for tournaments:', tournaments.length);
+    
+    // Normalize missing status to 'active' as requested
+    const normalizedTournaments = tournaments.map(t => ({
+      ...t,
+      status: t.status || 'active'
+    }));
+
     return {
-      upcoming: tournaments.filter(t => t.status === 'upcoming').length,
-      live: tournaments.filter(t => t.status === 'live').length,
-      completed: tournaments.filter(t => t.status === 'completed').length,
-      cancelled: tournaments.filter(t => t.status === 'cancelled').length
+      upcoming: normalizedTournaments.filter(t => ['upcoming', 'registration_open', 'registration_closed', 'active'].includes(t.status)).length,
+      live: normalizedTournaments.filter(t => ['live', 'ongoing'].includes(t.status)).length,
+      completed: normalizedTournaments.filter(t => ['completed', 'finished'].includes(t.status)).length,
+      cancelled: normalizedTournaments.filter(t => ['cancelled'].includes(t.status)).length
     };
   };
 
@@ -231,10 +237,15 @@ const TournamentList = () => {
   const getStatusDisplay = (status) => {
     switch (status) {
       case 'upcoming':
+      case 'registration_open':
+      case 'registration_closed':
+      case 'active':
         return { color: 'success', icon: <Schedule />, label: 'Active' };
       case 'live':
+      case 'ongoing':
         return { color: 'warning', icon: <PlayArrow />, label: 'Live' };
       case 'completed':
+      case 'finished':
         return { color: 'info', icon: <EmojiEvents />, label: 'Completed' };
       case 'cancelled':
         return { color: 'error', icon: <Cancel />, label: 'Cancelled' };
@@ -249,17 +260,22 @@ const TournamentList = () => {
                          tournamentsData?.data || 
                          [];
   
-  console.log('TournamentList: All tournaments for filtering:', allTournaments.length);
-  console.log('TournamentList: Sample tournament:', allTournaments[0]);
+  // Normalize missing status to active
+  const normalizedTournaments = allTournaments.map(t => ({
+    ...t,
+    status: t.status || 'active'
+  }));
   
-  const filteredTournaments = allTournaments
+  console.log('TournamentList: All tournaments for filtering:', normalizedTournaments.length);
+  
+  const filteredTournaments = normalizedTournaments
     .filter(tournament => {
       const matchesSearch = !searchTerm || 
         tournament.title?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         tournament.game?.toLowerCase().includes(searchTerm.toLowerCase());
       
-      const matchesStatus = getStatusForTab(activeTab) === 'all' || 
-        tournament.status === getStatusForTab(activeTab);
+      const tabStatuses = getStatusesForTab(activeTab);
+      const matchesStatus = tabStatuses.length === 0 || tabStatuses.includes(tournament.status);
       
       const matchesGame = gameFilter === 'all' || tournament.game === gameFilter;
       
@@ -267,7 +283,6 @@ const TournamentList = () => {
     });
   
   console.log('TournamentList: Filtered tournaments:', filteredTournaments.length);
-  console.log('TournamentList: Active tab:', activeTab, 'Status filter:', getStatusForTab(activeTab));
 
   const tabCounts = getTabCounts();
 

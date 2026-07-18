@@ -133,7 +133,8 @@ const TournamentForm = () => {
       const action = isEditing ? 'update' : 'create';
       showTournamentSuccess(action, tournamentName);
       // Single invalidation is sufficient — avoid hammering the API
-      queryClient.invalidateQueries(['tournaments']);
+      queryClient.invalidateQueries({ queryKey: ['tournaments'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-tournaments'] });
       setTimeout(() => { navigate('/tournaments'); }, 1500);
     },
     onError: (error) => {
