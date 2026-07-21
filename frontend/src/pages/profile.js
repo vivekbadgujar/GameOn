@@ -279,15 +279,6 @@ const Profile = () => {
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
-                  <div className="flex items-center space-x-3">
-                    <Wallet className="w-5 h-5 text-blue-400" />
-                    <span className="text-white">Wallet</span>
-                  </div>
-                  <span className="text-white font-semibold">
-                    ₹{user.wallet?.balance || 0}
-                  </span>
-                </div>
 
                 <div className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
                   <div className="flex items-center space-x-3">
@@ -488,42 +479,7 @@ const Profile = () => {
               </div>
             </div>
 
-            {/* Tournament History */}
-            <div className="glass-card p-6 mt-6">
-              <h3 className="text-xl font-bold text-white mb-6">Tournament History</h3>
-              
-              {tournaments.length > 0 ? (
-                <div className="space-y-4">
-                  {tournaments.map((tournament, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 bg-white/5 rounded-lg">
-                      <div>
-                        <h4 className="text-white font-semibold">{tournament.title}</h4>
-                        <p className="text-white/60 text-sm">
-                          {new Date(tournament.date).toLocaleDateString()}
-                        </p>
-                      </div>
-                      <div className="text-right">
-                        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                          tournament.status === 'won' 
-                            ? 'bg-green-500/20 text-green-400'
-                            : tournament.status === 'completed'
-                            ? 'bg-blue-500/20 text-blue-400'
-                            : 'bg-yellow-500/20 text-yellow-400'
-                        }`}>
-                          {tournament.status}
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-8">
-                  <Trophy className="w-16 h-16 text-white/20 mx-auto mb-4" />
-                  <p className="text-white/60">No tournaments participated yet</p>
-                  <p className="text-white/40 text-sm">Join your first tournament to see history here</p>
-                </div>
-              )}
-            </div>
+
           </motion.div>
         </div>
       </div>

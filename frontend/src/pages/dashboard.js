@@ -156,47 +156,10 @@ const Dashboard = () => {
       color: 'from-red-500 to-pink-400',
       link: '/media',
       action: 'secondary'
-    },
-    {
-      title: 'View Wallet',
-      description: 'Manage your funds',
-      icon: Wallet,
-      color: 'from-green-500 to-emerald-400',
-      link: '/wallet',
-      action: 'secondary'
     }
   ];
 
-  const statsCards = [
-    {
-      title: 'Tournaments Joined',
-      value: dashboardData.userStats.tournamentsJoined || 0,
-      icon: Trophy,
-      color: 'text-blue-400',
-      bgColor: 'bg-blue-500/20'
-    },
-    {
-      title: 'Tournaments Won',
-      value: dashboardData.userStats.tournamentsWon || 0,
-      icon: Crown,
-      color: 'text-yellow-400',
-      bgColor: 'bg-yellow-500/20'
-    },
-    {
-      title: 'Total Earnings',
-      value: `₹${(dashboardData.userStats.totalEarnings || 0).toLocaleString()}`,
-      icon: Target,
-      color: 'text-green-400',
-      bgColor: 'bg-green-500/20'
-    },
-    {
-      title: 'Current Rank',
-      value: `#${dashboardData.userStats.currentRank || 'N/A'}`,
-      icon: TrendingUp,
-      color: 'text-purple-400',
-      bgColor: 'bg-purple-500/20'
-    }
-  ];
+
 
   if (loading) {
     return (
@@ -225,7 +188,7 @@ const Dashboard = () => {
 
         {/* Quick Actions */}
         <div className="mb-8">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             {quickActions.map((action, index) => {
               const Icon = action.icon;
               return (
@@ -252,28 +215,6 @@ const Dashboard = () => {
                     <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/5 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
                   </div>
                 </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Stats Cards */}
-        <div className="mb-8">
-          <h2 className="text-2xl font-bold text-white mb-6">Your Performance</h2>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {statsCards.map((stat, index) => {
-              const Icon = stat.icon;
-              return (
-                <div
-                  key={index}
-                  className="glass-card p-6 text-center"
-                >
-                  <div className={`w-12 h-12 ${stat.bgColor} rounded-xl flex items-center justify-center mx-auto mb-4`}>
-                    <Icon className={`w-6 h-6 ${stat.color}`} />
-                  </div>
-                  <p className="text-2xl font-bold text-white mb-1">{stat.value}</p>
-                  <p className="text-sm text-white/60">{stat.title}</p>
-                </div>
               );
             })}
           </div>

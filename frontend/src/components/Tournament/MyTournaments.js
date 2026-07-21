@@ -178,29 +178,29 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
               />
             </Box>
 
-            <CardContent sx={{ flexGrow: 1 }}>
-              <Typography variant="h6" gutterBottom>
+            <CardContent sx={{ flexGrow: 1, p: { xs: 1.5, sm: 2 }, '&:last-child': { pb: { xs: 1.5, sm: 2 } } }}>
+              <Typography variant="h6" sx={{ fontSize: { xs: '1rem', sm: '1.25rem' } }} gutterBottom>
                 {tournament.title}
               </Typography>
 
               {/* Completed tournament rank — filtered out server-side; kept for safety */}
 
-              <Box display="flex" gap={2} mb={2}>
+              <Box display="flex" gap={1.5} mb={1.5} flexWrap="wrap">
                 <Box display="flex" alignItems="center" gap={0.5}>
-                  <CalendarToday fontSize="small" color="action" />
-                  <Typography variant="body2" color="text.secondary">
+                  <CalendarToday sx={{ fontSize: { xs: 16, sm: 20 } }} color="action" />
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                     {dayjs(tournament.startDate).format('MMM D, h:mm A')}
                   </Typography>
                 </Box>
                 <Box display="flex" alignItems="center" gap={0.5}>
-                  <Groups fontSize="small" color="action" />
-                  <Typography variant="body2" color="text.secondary">
+                  <Groups sx={{ fontSize: { xs: 18, sm: 22 } }} color="action" />
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                     {tournament.currentParticipants}/{tournament.maxParticipants}
                   </Typography>
                 </Box>
                 <Box display="flex" alignItems="center" gap={0.5}>
-                  <EmojiEvents fontSize="small" color="action" />
-                  <Typography variant="body2" color="text.secondary">
+                  <EmojiEvents sx={{ fontSize: { xs: 18, sm: 22 } }} color="action" />
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
                     ₹{(tournament.prizePool || 0).toLocaleString('en-IN')}
                   </Typography>
                 </Box>
@@ -212,15 +212,15 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                   sx={{ 
                     bgcolor: alpha(theme.palette.primary.main, 0.1),
                     borderRadius: 1,
-                    p: 1.5,
+                    p: { xs: 1, sm: 1.5 },
                     mb: 1
                   }}
                 >
-                  <Typography variant="body2" color="primary" fontWeight="bold">
+                  <Typography variant="body2" color="primary" fontWeight="bold" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
                     Your Slot: #{tournament.userSlot}
                   </Typography>
                   {tournament.teamNumber && (
-                    <Typography variant="caption" color="text.secondary">
+                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                       Team {tournament.teamNumber}
                     </Typography>
                   )}
@@ -240,14 +240,14 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                       sx={{
                         bgcolor: alpha(theme.palette.success.main, 0.1),
                         borderRadius: 1,
-                        p: 1.5,
+                        p: { xs: 1, sm: 1.5 },
                         mb: 1
                       }}
                     >
-                      <Typography variant="body2" color="success.main" fontWeight="bold">
+                      <Typography variant="body2" color="success.main" fontWeight="bold" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
                         Room ID: {roomId}
                       </Typography>
-                      <Typography variant="body2" color="success.main">
+                      <Typography variant="body2" color="success.main" sx={{ fontSize: { xs: '0.8rem', sm: '0.875rem' } }}>
                         Password: {password}
                       </Typography>
                     </Box>
@@ -259,14 +259,14 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                     sx={{
                       bgcolor: alpha(theme.palette.grey[500], 0.08),
                       borderRadius: 1,
-                      p: 1.5,
+                      p: { xs: 1, sm: 1.5 },
                       mb: 1
                     }}
                   >
-                    <Typography variant="body2" color="text.secondary" fontStyle="italic" fontSize="0.75rem">
+                    <Typography variant="body2" color="text.secondary" fontStyle="italic" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                       Room ID: Will be available 30 minutes before the tournament.
                     </Typography>
-                    <Typography variant="body2" color="text.secondary" fontStyle="italic" fontSize="0.75rem">
+                    <Typography variant="body2" color="text.secondary" fontStyle="italic" sx={{ fontSize: { xs: '0.7rem', sm: '0.75rem' } }}>
                       Room Password: Will be available 30 minutes before the tournament.
                     </Typography>
                   </Box>
@@ -274,7 +274,7 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
               })()}
             </CardContent>
 
-            <CardActions sx={{ justifyContent: 'space-between', p: 2, pt: 0 }}>
+            <CardActions sx={{ justifyContent: 'space-between', p: { xs: 1.5, sm: 2 }, pt: { xs: 0, sm: 0 } }}>
               <Box>
                 <Chip
                   label={tournament.status.toUpperCase()}
@@ -295,6 +295,7 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                     <Tooltip title="Edit Slot Position">
                       <IconButton 
                         color="primary"
+                        size="small"
                         onClick={() => handleEditSlot(tournament)}
                         sx={{
                           bgcolor: alpha(theme.palette.primary.main, 0.1),
@@ -303,12 +304,13 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                           }
                         }}
                       >
-                        <EditIcon />
+                        <EditIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
                     <Tooltip title="Room Lobby">
                       <IconButton 
                         color="secondary"
+                        size="small"
                         onClick={() => handleOpenFullLobby(tournament)}
                         sx={{
                           bgcolor: alpha(theme.palette.secondary.main, 0.1),
@@ -317,7 +319,7 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                           }
                         }}
                       >
-                        <SlotIcon />
+                        <SlotIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
                   </>
