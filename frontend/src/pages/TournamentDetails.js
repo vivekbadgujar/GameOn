@@ -26,6 +26,7 @@ import { useTournamentParticipation } from '../hooks/useTournamentParticipation'
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 import SlotEditModal from '../components/Tournament/SlotEditModal';
 import TournamentChat from '../components/Chat/TournamentChat';
+import { getAssetUrl } from '../config';
 
 const TournamentDetails = () => {
   const router = useRouter();
@@ -39,6 +40,7 @@ const TournamentDetails = () => {
   const [slotEditModal, setSlotEditModal] = useState(false);
   const [notifications, setNotifications] = useState({ success: '', error: '', info: '' });
   const [chatVisible, setChatVisible] = useState(false);
+  const [countdown, setCountdown] = useState('');
 
   // Use the participation hook for better duplicate prevention
   const {
@@ -52,6 +54,24 @@ const TournamentDetails = () => {
   useEffect(() => {
     fetchTournamentDetails();
   }, [id]);
+
+  // Countdown timer
+  useEffect(() => {
+    if (!tournament?.startDate && !tournament?.startTime) return;
+    const target = new Date(tournament.startDate || tournament.startTime).getTime();
+    const tick = () => {
+      const diff = target - Date.now();
+      if (diff <= 0) { setCountdown('Tournament Started'); return; }
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      setCountdown(`${d > 0 ? d + 'd ' : ''}${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [tournament?.startDate, tournament?.startTime]);
 
   useEffect(() => {
     if (!router.isReady || router.query.editSlot !== '1') {
@@ -449,158 +469,199 @@ const TournamentDetails = () => {
           </motion.div>
         )}
 
-        {/* Tournament Header */}
+        {/* Tournament Header – banner + info card */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6 }}
-          className="glass-card p-8 mb-8 relative overflow-hidden"
+          className="mb-8"
         >
-          {/* Background Pattern */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full -translate-y-32 translate-x-32" />
-          
-          <div className="relative z-10">
-            <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-6">
-              <div className="flex-1">
-                <div className="flex items-center space-x-4 mb-4">
-                  <div className="text-4xl">{getGameIcon(tournament.game)}</div>
-                  <div>
-                    <div className={`inline-flex items-center space-x-2 px-3 py-1 rounded-full text-sm font-semibold ${getStatusColor(tournament.status)}`}>
-                      {getStatusIcon(tournament.status)}
-                      <span className="capitalize">{tournament.status || 'Unknown'}</span>
-                    </div>
-                    <p className="text-white/60 text-sm mt-1 capitalize">
-                      {tournament.game || 'Unknown Game'}
-                    </p>
-                  </div>
-                </div>
-                
-                <h1 className="text-4xl font-bold text-white mb-4">
-                  {tournament.name || 'Unnamed Tournament'}
-                </h1>
-                
-                <p className="text-white/80 text-lg leading-relaxed mb-6">
-                  {tournament.description || 'No description available for this tournament.'}
-                </p>
-
-                {/* Quick Stats */}
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-green-400">
-                      ₹{(tournament.prizePool || 0).toLocaleString('en-IN')}
-                    </div>
-                    <div className="text-white/60 text-sm">Prize Pool</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-blue-400">
-                      {tournament.participants?.length || 0}/{tournament.maxParticipants || 'N/A'}
-                    </div>
-                    <div className="text-white/60 text-sm">Players</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-purple-400">
-                      ₹{(tournament.entryFee || 0).toLocaleString('en-IN')}
-                    </div>
-                    <div className="text-white/60 text-sm">Entry Fee</div>
-                  </div>
-                  <div className="text-center">
-                    <div className="text-2xl font-bold text-cyan-400">
-                      {tournament.format || 'Standard'}
-                    </div>
-                    <div className="text-white/60 text-sm">Format</div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex flex-col space-y-3 mt-6 lg:mt-0 lg:ml-8">
-                {canJoinTournament() ? (
-                  <button
-                    onClick={handleJoinTournament}
-                    disabled={joining}
-                    className="btn-primary flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {joining ? (
-                      <LoadingSpinner size="sm" color="white" />
-                    ) : (
-                      <>
-                        <Trophy className="w-4 h-4" />
-                        <span>Join Tournament</span>
-                      </>
-                    )}
-                  </button>
-                ) : hasJoined ? (
-                  <div className="space-y-3">
-                    <div className="btn-secondary flex items-center justify-center space-x-2 cursor-default">
-                      <CheckCircle className="w-4 h-4 text-green-400" />
-                      <span>Already Joined</span>
-                    </div>
-                    
-                    {/* Edit Slot Actions - Only show if payment is completed */}
-                    {paymentStatus === 'completed' && ['upcoming', 'active', 'registration', 'live'].includes(tournament.status?.toLowerCase()) && (
-                      <div className="flex space-x-2">
-                        <button
-                          onClick={handleOpenSlotEdit}
-                          className="btn-primary flex items-center justify-center space-x-2 flex-1"
-                        >
-                          <EditIcon className="w-4 h-4" />
-                          <span>Edit Slot</span>
-                        </button>
-                        <button
-                          onClick={handleOpenFullLobby}
-                          className="btn-ghost p-3"
-                          title="Open Full Room Lobby"
-                        >
-                          <SlotIcon className="w-4 h-4" />
-                        </button>
-                      </div>
-                    )}
-                    
-                    {/* Payment Pending State */}
-                    {paymentStatus === 'pending' && (
-                      <div className="btn-ghost cursor-default opacity-75 text-yellow-400">
-                        <span>Payment Pending</span>
-                      </div>
-                    )}
-                  </div>
+          {/* 16:9 Banner */}
+          {(() => {
+            const thumb = tournament.thumbnail || tournament.poster || tournament.posterUrl || tournament.image;
+            return (
+              <div
+                className="relative w-full rounded-2xl overflow-hidden mb-0"
+                style={{ aspectRatio: '16/9', background: 'linear-gradient(135deg,#1a1040 0%,#0d1a2e 60%,#0f172a 100%)' }}
+              >
+                {thumb ? (
+                  <img
+                    src={getAssetUrl(thumb)}
+                    alt={tournament.name || tournament.title || 'Tournament'}
+                    className="absolute inset-0 w-full h-full object-cover"
+                    onError={(e) => { e.target.style.display = 'none'; }}
+                  />
                 ) : (
-                  <div className="btn-ghost cursor-default opacity-50">
-                    <span>Registration Closed</span>
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="text-8xl opacity-30">🎮</span>
                   </div>
                 )}
-
-                <div className="flex space-x-2">
-                  <button className="btn-ghost p-3">
-                    <Share2 className="w-4 h-4" />
-                  </button>
-                  <button className="btn-ghost p-3">
-                    <Heart className="w-4 h-4" />
-                  </button>
+                {/* Bottom gradient */}
+                <div className="absolute inset-0 bg-gradient-to-t from-[#0f172a] via-transparent to-transparent opacity-80 pointer-events-none" />
+                {/* Status badge */}
+                <div className="absolute top-4 right-4 z-10">
+                  <div className={`flex items-center space-x-2 px-3 py-1.5 rounded-full text-sm font-bold ${getStatusColor(tournament.status)}`}>
+                    {getStatusIcon(tournament.status)}
+                    <span className="capitalize">{tournament.status || 'Unknown'}</span>
+                  </div>
                 </div>
-              </div>
-            </div>
-
-            {/* Progress Bar */}
-            {tournament.maxParticipants && (
-              <div className="mt-6">
-                <div className="flex justify-between text-sm text-white/60 mb-2">
-                  <span>Registration Progress</span>
-                  <span>
-                    {Math.round(((tournament.participants?.length || 0) / tournament.maxParticipants) * 100)}% Full
+                {/* Game badge */}
+                <div className="absolute top-4 left-4 z-10">
+                  <span className="px-3 py-1.5 rounded-lg bg-black/70 backdrop-blur-sm text-white text-sm font-bold uppercase border border-white/10">
+                    {tournament.game || 'GAME'}
                   </span>
                 </div>
-                <div className="w-full bg-white/10 rounded-full h-3">
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ 
-                      width: `${((tournament.participants?.length || 0) / tournament.maxParticipants) * 100}%` 
-                    }}
-                    transition={{ duration: 1, delay: 0.5 }}
-                    className="bg-gradient-to-r from-blue-500 to-cyan-400 h-3 rounded-full"
-                  />
+                {/* Countdown overlay at bottom */}
+                {countdown && !['completed','finished'].includes(tournament.status?.toLowerCase()) && (
+                  <div className="absolute bottom-4 left-4 right-4 z-10 flex justify-between items-end">
+                    <div>
+                      <p className="text-white/60 text-xs uppercase tracking-wider mb-0.5">Starts In</p>
+                      <p className="text-white text-2xl font-bold font-mono tracking-widest drop-shadow">{countdown}</p>
+                    </div>
+                    {tournament.tournamentType && (
+                      <span className="px-3 py-1 rounded-lg bg-purple-600/80 backdrop-blur-sm text-white text-xs font-bold uppercase">
+                        {tournament.tournamentType}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* Info card below banner */}
+          <div className="glass-card p-6 relative overflow-hidden" style={{ borderTopLeftRadius: 0, borderTopRightRadius: 0 }}>
+            <div className="absolute top-0 right-0 w-64 h-64 bg-gradient-to-br from-blue-500/10 to-transparent rounded-full -translate-y-32 translate-x-32" />
+
+            <div className="relative z-10">
+              <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-6">
+                <div className="flex-1">
+                  <div className="flex items-center space-x-3 mb-3">
+                    <div className="text-3xl">{(() => {
+                      const icons = { bgmi: '🔫', valorant: '⚡', chess: '♟️', freefire: '🔥', codm: '💥', 'cod mobile': '💥' };
+                      return icons[tournament.game?.toLowerCase()] || '🎮';
+                    })()}</div>
+                    <div>
+                      <p className="text-white/60 text-sm capitalize">{tournament.game || 'Unknown Game'}</p>
+                      {tournament.tournamentType && (
+                        <p className="text-purple-400 text-xs font-semibold uppercase">{tournament.tournamentType}</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <h1 className="text-2xl sm:text-3xl font-bold text-white mb-3">
+                    {tournament.name || tournament.title || 'Unnamed Tournament'}
+                  </h1>
+
+                  <p className="text-white/70 text-sm leading-relaxed mb-5 max-w-2xl">
+                    {tournament.description || 'No description available for this tournament.'}
+                  </p>
+
+                  {/* Quick Stats */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div className="text-center bg-white/5 rounded-xl p-3">
+                      <div className="text-xl font-bold text-green-400">₹{(tournament.prizePool || 0).toLocaleString('en-IN')}</div>
+                      <div className="text-white/50 text-xs mt-0.5">Prize Pool</div>
+                    </div>
+                    <div className="text-center bg-white/5 rounded-xl p-3">
+                      <div className="text-xl font-bold text-blue-400">
+                        {tournament.participants?.length || 0}/{tournament.maxParticipants || 'N/A'}
+                      </div>
+                      <div className="text-white/50 text-xs mt-0.5">Players</div>
+                    </div>
+                    <div className="text-center bg-white/5 rounded-xl p-3">
+                      <div className="text-xl font-bold text-purple-400">₹{(tournament.entryFee || 0).toLocaleString('en-IN')}</div>
+                      <div className="text-white/50 text-xs mt-0.5">Entry Fee</div>
+                    </div>
+                    <div className="text-center bg-white/5 rounded-xl p-3">
+                      <div className="text-xl font-bold text-cyan-400">{tournament.format || 'Standard'}</div>
+                      <div className="text-white/50 text-xs mt-0.5">Format</div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-col space-y-3 mt-6 lg:mt-0 lg:ml-8 min-w-[160px]">
+                  {canJoinTournament() ? (
+                    <button
+                      onClick={handleJoinTournament}
+                      disabled={joining}
+                      className="btn-primary flex items-center justify-center space-x-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {joining ? <LoadingSpinner size="sm" color="white" /> : <><Trophy className="w-4 h-4" /><span>Join Tournament</span></>}
+                    </button>
+                  ) : hasJoined ? (
+                    <div className="space-y-3">
+                      <div className="btn-secondary flex items-center justify-center space-x-2 cursor-default">
+                        <CheckCircle className="w-4 h-4 text-green-400" />
+                        <span>Already Joined</span>
+                      </div>
+                      {paymentStatus === 'completed' && ['upcoming', 'active', 'registration', 'live'].includes(tournament.status?.toLowerCase()) && (
+                        <div className="flex space-x-2">
+                          <button onClick={handleOpenSlotEdit} className="btn-primary flex items-center justify-center space-x-2 flex-1">
+                            <EditIcon className="w-4 h-4" /><span>Edit Slot</span>
+                          </button>
+                          <button onClick={handleOpenFullLobby} className="btn-ghost p-3" title="Open Full Room Lobby">
+                            <SlotIcon className="w-4 h-4" />
+                          </button>
+                        </div>
+                      )}
+                      {paymentStatus === 'pending' && (
+                        <div className="btn-ghost cursor-default opacity-75 text-yellow-400">
+                          <span>Payment Pending</span>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="btn-ghost cursor-default opacity-50"><span>Registration Closed</span></div>
+                  )}
+                  <div className="flex space-x-2">
+                    <button className="btn-ghost p-3"><Share2 className="w-4 h-4" /></button>
+                    <button className="btn-ghost p-3"><Heart className="w-4 h-4" /></button>
+                  </div>
                 </div>
               </div>
-            )}
+
+              {/* Room Credentials */}
+              {hasJoined && tournament.roomDetails?.credentialsReleased && (
+                <div className="mt-4 p-4 rounded-xl bg-green-500/10 border border-green-500/20">
+                  <h4 className="text-green-400 font-bold text-sm mb-2 uppercase tracking-wide">🔑 Room Credentials</h4>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <p className="text-white/50 text-xs mb-1">Room ID</p>
+                      <p className="text-white font-bold font-mono">{tournament.roomDetails?.roomId || '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-white/50 text-xs mb-1">Password</p>
+                      <p className="text-white font-bold font-mono">{tournament.roomDetails?.password || '—'}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+              {hasJoined && !tournament.roomDetails?.credentialsReleased && (
+                <div className="mt-4 p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/20">
+                  <p className="text-yellow-400 text-sm">🕐 Room ID & Password will be available 30 minutes before the tournament.</p>
+                </div>
+              )}
+
+              {/* Progress Bar */}
+              {tournament.maxParticipants && (
+                <div className="mt-5">
+                  <div className="flex justify-between text-sm text-white/60 mb-2">
+                    <span>Registration Progress</span>
+                    <span>{Math.round(((tournament.participants?.length || 0) / tournament.maxParticipants) * 100)}% Full</span>
+                  </div>
+                  <div className="w-full bg-white/10 rounded-full h-2">
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${((tournament.participants?.length || 0) / tournament.maxParticipants) * 100}%` }}
+                      transition={{ duration: 1, delay: 0.5 }}
+                      className="bg-gradient-to-r from-blue-500 to-cyan-400 h-2 rounded-full"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </motion.div>
 

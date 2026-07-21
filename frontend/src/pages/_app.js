@@ -144,6 +144,9 @@ function MyApp({ Component, pageProps }) {
   const router = useRouter();
   const currentPath = router?.asPath || router?.pathname || '';
 
+  // Footer is only shown on the Home/Dashboard screen (app-like behaviour)
+  const showFooter = currentPath === '/dashboard' || currentPath === '/dashboard#' || currentPath.startsWith('/dashboard?');
+
   return (
     <AuthProvider>
       <NotificationProvider>
@@ -169,7 +172,7 @@ function MyApp({ Component, pageProps }) {
                   </ClientOnly>
                 </main>
                 
-                <Footer />
+                {showFooter && <Footer />}
               </div>
               
               {/* Support Chat */}

@@ -241,8 +241,14 @@ export const AuthProvider = ({ children }) => {
     
     // Clear API headers
     delete api.defaults.headers.common['Authorization'];
-    // Use React Router navigation instead of hard reload
-    // The component using this should handle navigation
+    
+    // Call backend to clear httpOnly cookie
+    api.post('/auth/logout').catch(() => {});
+    
+    // Hard redirect to clear any residual memory state and avoid 401s
+    if (typeof window !== 'undefined') {
+      window.location.href = '/login';
+    }
   };
 
   const updateUser = (userData) => {

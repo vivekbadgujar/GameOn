@@ -266,6 +266,24 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// Logout route to clear httpOnly cookie
+router.post('/logout', (req, res) => {
+  try {
+    const cookieOptions = {
+      httpOnly: true,
+      secure: true,
+      sameSite: 'None',
+      domain: '.gameonesport.xyz',
+      path: '/'
+    };
+    res.clearCookie('gameon_user_token', cookieOptions);
+    res.json({ success: true, message: 'Logged out successfully' });
+  } catch (error) {
+    console.error('[USER LOGOUT] Error:', error.message);
+    res.status(500).json({ success: false, message: 'Logout failed' });
+  }
+});
+
 // Admin login route
 router.post('/admin/login', async (req, res) => {
   try {
@@ -350,7 +368,10 @@ router.post('/admin/login', async (req, res) => {
 // Simple email/password registration for testing
 router.post('/register', async (req, res) => {
   try {
-    const { username, email, password, gameProfile, agreeToTerms } = req.body;
+    let { username, email, password, gameProfile, agreeToTerms } = req.body;
+
+    if (username) username = username.trim();
+    if (email) email = email.trim();
 
     if (!username || !email || !password) {
       return res.status(400).json({
@@ -472,9 +493,10 @@ router.post('/register', async (req, res) => {
 
 
     // Generate JWT token
+    const jwtSecret = process.env.JWT_SECRET || 'your-secret-key';
     const token = jwt.sign(
-      { userId: user._id, email: user.email },
-      process.env.JWT_SECRET || 'your-secret-key',
+      { userId: user._id.toString(), email: user.email },
+      jwtSecret.trim(),
       { expiresIn: '7d' }
     );
 
