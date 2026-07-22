@@ -134,7 +134,7 @@ const Header = () => {
   return (
     <>
       {/* ── Top Header ── */}
-      <header className="sticky top-0 z-50 w-full bg-black/80 backdrop-blur-xl border-b border-white/10">
+      <header className="sticky top-0 z-50 w-full bg-[#0a0a0a]/80 backdrop-blur-xl border-b border-purple-500/20 shadow-[0_4px_20px_rgba(139,92,246,0.15)]">
         <motion.div initial={{ y: -100 }} animate={{ y: 0 }} className="container-custom">
 
           {/* Desktop Header */}
@@ -148,8 +148,8 @@ const Header = () => {
                 const isLocked = lockedNavItems.has(item.path);
                 const cls = `flex items-center space-x-2 px-3 py-2 rounded-xl transition-all duration-300 ${
                   isLocked ? 'cursor-not-allowed opacity-55 text-white/50'
-                  : isActive ? 'bg-gradient-to-r from-blue-500/20 to-purple-500/20 text-blue-400 border border-blue-400/30'
-                  : 'text-white/70 hover:text-white hover:bg-white/5'
+                  : isActive ? 'bg-gradient-to-r from-purple-500/20 to-rose-500/20 text-purple-400 border border-purple-400/30 shadow-[0_0_10px_rgba(139,92,246,0.2)]'
+                  : 'text-white/70 hover:text-white hover:bg-white/5 hover:shadow-[0_0_15px_rgba(139,92,246,0.15)] hover:text-purple-300'
                 }`;
                 if (isLocked) return (
                   <button key={item.path} type="button" disabled title="Feature coming soon" className={cls}>

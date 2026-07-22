@@ -8,20 +8,20 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        'primary-bg': '#10101a',
-        'secondary-bg': '#181828',
-        'card-bg': 'rgba(24,24,40,0.85)',
-        'glass': 'rgba(24,24,40,0.6)',
+        'primary-bg': '#0a0a0a',
+        'secondary-bg': '#0d0d12',
+        'card-bg': 'rgba(255, 255, 255, 0.03)',
+        'glass': 'rgba(255, 255, 255, 0.05)',
         'accent-blue': '#00eaff',
         'accent-green': '#00ffb2',
-        'accent-purple': '#a259ff',
-        'accent-pink': '#ff4ecd',
+        'accent-purple': '#8b5cf6', // updated to violet
+        'accent-pink': '#f43f5e', // updated to rose/magenta
         'accent-orange': '#ffb86c',
-        'accent-red': '#ff4e6b',
-        'text-primary': '#f3f3fa',
-        'text-secondary': '#b0b0c3',
-        'text-muted': '#6c6c8a',
-        'border': '#23233a',
+        'accent-red': '#ef4444',
+        'text-primary': '#f5f5f5',
+        'text-secondary': '#a1a1aa',
+        'text-muted': '#71717a',
+        'border': 'rgba(255, 255, 255, 0.08)',
       },
       fontFamily: {
         sans: ['Inter', 'Poppins', 'Outfit', 'Space Grotesk', 'sans-serif'],

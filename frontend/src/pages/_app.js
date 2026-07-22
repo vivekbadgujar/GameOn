@@ -147,6 +147,22 @@ function MyApp({ Component, pageProps }) {
   // Footer is only shown on the Home/Dashboard screen (app-like behaviour)
   const showFooter = currentPath === '/dashboard' || currentPath === '/dashboard#' || currentPath.startsWith('/dashboard?');
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (mediaQuery.matches) return;
+
+    const handleMouseMove = (e) => {
+      const x = e.clientX;
+      const y = e.clientY;
+      document.documentElement.style.setProperty('--mouse-x', `${x}px`);
+      document.documentElement.style.setProperty('--mouse-y', `${y}px`);
+    };
+
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
   return (
     <AuthProvider>
       <NotificationProvider>

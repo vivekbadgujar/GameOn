@@ -6,9 +6,8 @@ const ModernBackground = () => {
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
       {/* Animated gradient mesh background */}
       <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-950 via-gray-900/70 to-black" />
-        <div className="absolute inset-0 bg-gradient-to-tl from-sky-900/15 via-transparent to-indigo-900/20" />
-        <div className="absolute inset-0 bg-gradient-to-tr from-cyan-900/10 via-transparent to-blue-900/15" />
+        <div className="absolute inset-0 bg-primary-bg" />
+        <div className="absolute inset-0 bg-gradient-to-tl from-purple-900/10 via-transparent to-rose-900/10" />
       </div>
 
       {/* Floating geometric shapes */}
@@ -65,16 +64,16 @@ const ModernBackground = () => {
         />
       </div>
 
-      {/* Floating orbs */}
-      {[...Array(6)].map((_, i) => (
+      {/* Floating orbs / blobs */}
+      {[...Array(3)].map((_, i) => (
         <motion.div
           key={i}
-          className="absolute rounded-full bg-gradient-to-r from-blue-400/20 to-purple-400/20 blur-xl"
+          className={`absolute rounded-full filter blur-[120px] opacity-30 ${i % 2 === 0 ? 'bg-purple-600/40' : 'bg-rose-600/40'}`}
           style={{
-            width: `${60 + Math.random() * 40}px`,
-            height: `${60 + Math.random() * 40}px`,
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
+            width: `${400 + Math.random() * 200}px`,
+            height: `${400 + Math.random() * 200}px`,
+            left: `${Math.random() * 80}%`,
+            top: `${Math.random() * 80}%`,
           }}
           animate={{
             x: [0, 100, -50, 0],

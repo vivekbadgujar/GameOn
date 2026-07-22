@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { motion } from 'framer-motion';
 import { 
   Trophy, 
   Wallet, 
@@ -16,6 +17,7 @@ import { useSocket } from '../contexts/SocketContext';
 import { getTournaments, getUserStats } from '../services/api';
 import LoadingSpinner from '../components/UI/LoadingSpinner';
 import TournamentCard from '../components/UI/TournamentCard';
+import MobileTournamentCard from '../components/UI/MobileTournamentCard';
 import AuthModal from '../components/Auth/AuthModal';
 import TournamentSlots from '../components/Dashboard/TournamentSlots';
 import { useAuthModal } from '../hooks/useAuthModal';
@@ -173,10 +175,16 @@ const Dashboard = () => {
     <div className="min-h-screen pt-20 pb-8">
       <div className="container-custom">
         {/* Hero Section */}
-        <div className="mb-8">
-          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-white mb-2 leading-tight">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5 }}
+          className="mb-8"
+        >
+          <h1 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-extrabold tracking-tight text-white mb-2 leading-tight">
             Welcome back,{' '}
-            <span className="bg-gradient-to-r from-blue-400 via-purple-400 to-cyan-400 bg-clip-text text-transparent">
+            <span className="text-gradient">
               {user?.username || 'Gamer'}
             </span>
             <span className="inline-block ml-2">👋</span>
@@ -184,10 +192,16 @@ const Dashboard = () => {
           <p className="text-lg text-white/70">
             Ready to dominate some tournaments today?
           </p>
-        </div>
+        </motion.div>
 
         {/* Quick Actions */}
-        <div className="mb-8">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.1 }}
+          className="mb-8"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
             {quickActions.map((action, index) => {
               const Icon = action.icon;
@@ -218,19 +232,31 @@ const Dashboard = () => {
               );
             })}
           </div>
-        </div>
+        </motion.div>
 
         {/* My Tournaments (for authenticated users) */}
         {isAuthenticated && (
-          <div className="mb-8">
+          <motion.div 
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: 0.2 }}
+            className="mb-8"
+          >
             <TournamentSlots />
-          </div>
+          </motion.div>
         )}
 
         {/* Upcoming Tournaments */}
-        <div className="mb-8">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.3 }}
+          className="mb-8"
+        >
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold text-white">Upcoming Tournaments</h2>
+            <h2 className="text-2xl font-extrabold tracking-tight text-white">Upcoming Tournaments</h2>
             <Link
               href="/tournaments"
               className="flex items-center space-x-2 text-blue-400 hover:text-blue-300 transition-colors duration-300"
@@ -250,11 +276,20 @@ const Dashboard = () => {
               >
                 {dashboardData.tournaments.map((tournament, index) => (
                   <div key={tournament._id} className="snap-center shrink-0 w-[85vw] md:w-auto">
-                    <TournamentCard 
-                      tournament={tournament} 
-                      isAuthenticated={isAuthenticated}
-                      onRequireAuth={openAuthModal}
-                    />
+                    <div className="hidden md:block h-full">
+                      <TournamentCard 
+                        tournament={tournament} 
+                        isAuthenticated={isAuthenticated}
+                        onRequireAuth={openAuthModal}
+                      />
+                    </div>
+                    <div className="block md:hidden h-full">
+                      <MobileTournamentCard 
+                        tournament={tournament} 
+                        isAuthenticated={isAuthenticated}
+                        onRequireAuth={openAuthModal}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -282,11 +317,16 @@ const Dashboard = () => {
               </Link>
             </div>
           )}
-        </div>
+        </motion.div>
 
         {/* Recent Activity */}
-        <div>
-          <h2 className="text-2xl font-bold text-white mb-6">Recent Activity</h2>
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.5, delay: 0.4 }}
+        >
+          <h2 className="text-2xl font-extrabold tracking-tight text-white mb-6">Recent Activity</h2>
           <div className="glass-card p-4 md:p-6 pb-6 md:pb-6">
             {dashboardData.recentActivity.length > 0 ? (
               <div className="relative">
@@ -333,7 +373,7 @@ const Dashboard = () => {
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Auth Modal */}
