@@ -260,7 +260,7 @@ const TournamentSlots = () => {
                     <div className="flex items-center space-x-2">
                       <Trophy className="w-4 h-4 text-yellow-400" />
                       <span className="text-white/80 text-sm">
-                        ₹{(tournament.prizePool || 0).toLocaleString('en-IN')}
+                        <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{(tournament.prizePool || 0).toLocaleString('en-IN')}
                       </span>
                     </div>
                     <div className="flex items-center space-x-2">

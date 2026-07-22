@@ -203,12 +203,12 @@ const UnifiedTournamentCard = ({ tournament: initialTournament, onJoin, onView }
       <div className="tournament-meta">
         <div className="meta-item">
           <span className="meta-icon">💰</span>
-          <span className="meta-text">₹{tournament.entryFee}</span>
+          <span className="meta-text"><span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{tournament.entryFee}</span>
         </div>
         
         <div className="meta-item">
           <span className="meta-icon">🏆</span>
-          <span className="meta-text">₹{tournament.prizePool}</span>
+          <span className="meta-text"><span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{tournament.prizePool}</span>
         </div>
         
         <div className="meta-item">

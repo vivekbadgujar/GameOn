@@ -115,7 +115,7 @@ const HeroSection = ({ user, isAuthenticated }) => {
                 <div className="text-sm text-white/60">Tournaments Won</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl font-bold text-green-400">₹2,450</div>
+                <div className="text-2xl font-bold text-green-400"><span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>2,450</div>
                 <div className="text-sm text-white/60">Total Earnings</div>
               </div>
               <div className="text-center">

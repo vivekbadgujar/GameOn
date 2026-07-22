@@ -560,7 +560,7 @@ const TournamentDetails = () => {
                   {/* Quick Stats */}
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="text-center bg-white/5 rounded-xl p-3">
-                      <div className="text-xl font-bold text-green-400">₹{(tournament.prizePool || 0).toLocaleString('en-IN')}</div>
+                      <div className="text-xl font-bold text-green-400"><span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{(tournament.prizePool || 0).toLocaleString('en-IN')}</div>
                       <div className="text-white/50 text-xs mt-0.5">Prize Pool</div>
                     </div>
                     <div className="text-center bg-white/5 rounded-xl p-3">
@@ -570,7 +570,7 @@ const TournamentDetails = () => {
                       <div className="text-white/50 text-xs mt-0.5">Players</div>
                     </div>
                     <div className="text-center bg-white/5 rounded-xl p-3">
-                      <div className="text-xl font-bold text-purple-400">₹{(tournament.entryFee || 0).toLocaleString('en-IN')}</div>
+                      <div className="text-xl font-bold text-purple-400"><span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{(tournament.entryFee || 0).toLocaleString('en-IN')}</div>
                       <div className="text-white/50 text-xs mt-0.5">Entry Fee</div>
                     </div>
                     <div className="text-center bg-white/5 rounded-xl p-3">
@@ -815,7 +815,7 @@ const TournamentDetails = () => {
                         </span>
                       </div>
                       <span className="text-green-400 font-bold">
-                        ₹{prize.amount?.toLocaleString('en-IN') || '0'}
+                        <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{prize.amount?.toLocaleString('en-IN') || '0'}
                       </span>
                     </div>
                   ))
@@ -829,7 +829,7 @@ const TournamentDetails = () => {
                         <span className="text-white font-semibold">1st Place</span>
                       </div>
                       <span className="text-green-400 font-bold">
-                        ₹{Math.floor((tournament.prizePool || 0) * 0.5).toLocaleString('en-IN')}
+                        <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{Math.floor((tournament.prizePool || 0) * 0.5).toLocaleString('en-IN')}
                       </span>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-white/5 rounded-xl">
@@ -840,7 +840,7 @@ const TournamentDetails = () => {
                         <span className="text-white font-semibold">2nd Place</span>
                       </div>
                       <span className="text-green-400 font-bold">
-                        ₹{Math.floor((tournament.prizePool || 0) * 0.3).toLocaleString('en-IN')}
+                        <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{Math.floor((tournament.prizePool || 0) * 0.3).toLocaleString('en-IN')}
                       </span>
                     </div>
                     <div className="flex items-center justify-between p-3 bg-white/5 rounded-xl">
@@ -851,7 +851,7 @@ const TournamentDetails = () => {
                         <span className="text-white font-semibold">3rd Place</span>
                       </div>
                       <span className="text-green-400 font-bold">
-                        ₹{Math.floor((tournament.prizePool || 0) * 0.2).toLocaleString('en-IN')}
+                        <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{Math.floor((tournament.prizePool || 0) * 0.2).toLocaleString('en-IN')}
                       </span>
                     </div>
                   </div>

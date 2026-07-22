@@ -201,7 +201,7 @@ const MyTournaments = ({ user, showSuccess, showError, showInfo }) => {
                 <Box display="flex" alignItems="center" gap={0.5}>
                   <EmojiEvents sx={{ fontSize: { xs: 18, sm: 22 } }} color="action" />
                   <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.75rem', sm: '0.875rem' } }}>
-                    ₹{(tournament.prizePool || 0).toLocaleString('en-IN')}
+                    <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{(tournament.prizePool || 0).toLocaleString('en-IN')}
                   </Typography>
                 </Box>
               </Box>

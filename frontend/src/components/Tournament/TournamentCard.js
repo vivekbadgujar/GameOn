@@ -65,7 +65,7 @@ const TournamentCard = ({
               Entry Fee
             </Typography>
             <Typography variant="body1" fontWeight="bold">
-              {tournament.entryFee ? `₹${tournament.entryFee.toLocaleString('en-IN')}` : 'Free'}
+              {tournament.entryFee ? <><span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{tournament.entryFee.toLocaleString('en-IN')}</> : 'Free'}
             </Typography>
           </Box>
 

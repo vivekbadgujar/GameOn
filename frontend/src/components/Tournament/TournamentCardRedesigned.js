@@ -146,7 +146,7 @@ const TournamentCardRedesigned = ({
               <div>
                 <p className="text-white/60 text-xs">Entry Fee</p>
                 <p className="text-green-400 font-bold text-sm">
-                  ₹{(tournament.entryFee || 0).toLocaleString('en-IN')}
+                  <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{(tournament.entryFee || 0).toLocaleString('en-IN')}
                 </p>
               </div>
             </div>
@@ -160,7 +160,7 @@ const TournamentCardRedesigned = ({
                 <span className="text-white/80 text-sm">Prize Pool</span>
               </div>
               <div className="text-yellow-400 font-bold text-lg">
-                ₹{(tournament.prizePool || 0).toLocaleString('en-IN')}
+                <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{(tournament.prizePool || 0).toLocaleString('en-IN')}
               </div>
             </div>
           </div>

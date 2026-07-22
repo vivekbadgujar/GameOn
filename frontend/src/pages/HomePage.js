@@ -199,7 +199,7 @@ export default function HomePage() {
             <div key={t._id} className="glass-card-hover p-4 sm:p-6 flex flex-col gap-2 rounded-2xl">
               <div className="h-32 sm:h-40 bg-gradient-to-tr from-blue-600 to-purple-600 rounded-xl mb-3" />
               <h3 className="font-bold text-base sm:text-xl text-white">{t.name || t.title}</h3>
-              <p className="text-white/60 text-sm">Prize: <span className="text-green-400 font-bold">₹{t.prizePool?.toLocaleString()}</span></p>
+              <p className="text-white/60 text-sm">Prize: <span className="text-green-400 font-bold"><span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{t.prizePool?.toLocaleString()}</span></p>
               <button className="mt-2 px-4 py-2 rounded-lg bg-blue-500 text-white font-semibold hover:bg-blue-400 transition text-sm min-h-[44px]">View</button>
             </div>
           ))}

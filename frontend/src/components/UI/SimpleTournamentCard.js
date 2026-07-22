@@ -106,7 +106,7 @@ const SimpleTournamentCard = ({ tournament, isAuthenticated, onRequireAuth }) =>
             <div className="text-center">
               <p className="text-yellow-400 text-sm font-medium">Prize Pool</p>
               <p className="text-2xl font-bold text-white">
-                ₹{(tournament.prizePool || 0).toLocaleString('en-IN')}
+                <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{(tournament.prizePool || 0).toLocaleString('en-IN')}
               </p>
             </div>
           </div>
@@ -129,7 +129,7 @@ const SimpleTournamentCard = ({ tournament, isAuthenticated, onRequireAuth }) =>
                 <span className="text-white/80 text-sm">Entry Fee</span>
               </div>
               <span className="text-white font-semibold">
-                ₹{(tournament.entryFee || 0).toLocaleString('en-IN')}
+                <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{(tournament.entryFee || 0).toLocaleString('en-IN')}
               </span>
             </div>
 

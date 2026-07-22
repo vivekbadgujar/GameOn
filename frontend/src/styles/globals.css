@@ -43,7 +43,6 @@
 
 html {
   font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  scroll-behavior: smooth;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
@@ -51,11 +50,18 @@ html {
 }
 
 body {
+  background-color: #0a0a0a;
   background: radial-gradient(circle at 20% 20%, #111827 0%, #0b1221 28%, #060a14 52%, #04060c 100%);
   color: var(--text-primary);
   line-height: 1.6;
   overflow-x: hidden;
   min-width: 320px;
+  min-height: 100vh;
+}
+
+.currency-symbol {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: inherit;
 }
 
 a {

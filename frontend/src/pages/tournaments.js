@@ -61,10 +61,10 @@ const Tournaments = () => {
 
   const prizeRanges = [
     { id: 'all', label: 'All Prizes' },
-    { id: '0-1000', label: '₹0 - ₹1,000' },
-    { id: '1000-5000', label: '₹1,000 - ₹5,000' },
-    { id: '5000-10000', label: '₹5,000 - ₹10,000' },
-    { id: '10000+', label: '₹10,000+' }
+    { id: '0-1000', label: '\u20B90 - \u20B91,000' },
+    { id: '1000-5000', label: '\u20B91,000 - \u20B95,000' },
+    { id: '5000-10000', label: '\u20B95,000 - \u20B910,000' },
+    { id: '10000+', label: '\u20B910,000+' }
   ];
 
   useEffect(() => {
@@ -477,7 +477,7 @@ const Tournaments = () => {
           <div className="glass-card p-6 text-center">
             <Target className="w-8 h-8 text-purple-400 mx-auto mb-3" />
             <p className="text-2xl font-bold text-white">
-              ₹{tournaments.reduce((sum, t) => sum + (t.prizePool || 0), 0).toLocaleString()}
+              <span className="currency-symbol font-sans mr-0.5">{'\u20B9'}</span>{tournaments.reduce((sum, t) => sum + (t.prizePool || 0), 0).toLocaleString()}
             </p>
             <p className="text-white/60 text-sm">Total Prizes</p>
           </div>

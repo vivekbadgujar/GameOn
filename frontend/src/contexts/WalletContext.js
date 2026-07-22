@@ -9,7 +9,6 @@ const WalletContext = createContext();
 export const useWallet = () => {
   const context = useContext(WalletContext);
   if (!context) {
-    // Return default values instead of throwing error during development
     return {
       balance: 0,
       loading: false,
@@ -19,7 +18,7 @@ export const useWallet = () => {
       deductFromWallet: () => Promise.resolve(),
       addToWallet: () => Promise.resolve(),
       hasSufficientBalance: () => false,
-      formatBalance: (amount) => `₹${(amount || 0).toLocaleString('en-IN')}`
+      formatBalance: (amount) => `\u20B9${(amount || 0).toLocaleString('en-IN')}`
     };
   }
   return context;
@@ -34,6 +33,25 @@ export const WalletProvider = ({ children }) => {
   const [loading, setLoading] = useState(false);
   const [transactions, setTransactions] = useState([]);
   const [socket, setSocket] = useState(null);
+
+  // Handle real-time wallet updates
+  const handleWalletUpdate = useCallback((data) => {
+    if (data.userId === user?._id) {
+      setBalance(data.newBalance);
+      if (data.type === 'credit') {
+        showSuccess(`\u20B9${data.amount} added to your wallet`);
+      } else if (data.type === 'debit') {
+        showInfo(`\u20B9${data.amount} deducted from your wallet`);
+      }
+    }
+  }, [user?._id, showSuccess, showInfo]);
+
+  // Handle real-time transaction updates
+  const handleTransactionAdded = useCallback((data) => {
+    if (data.userId === user?._id) {
+      setTransactions(prev => [data.transaction, ...prev]);
+    }
+  }, [user?._id]);
 
   // Initialize socket connection for real-time wallet updates
   useEffect(() => {
@@ -77,8 +95,7 @@ export const WalletProvider = ({ children }) => {
           disableSocketFeatureForSession();
           try {
             newSocket.disconnect();
-          } catch (_) {
-          }
+          } catch (_) {}
         });
 
         newSocket.emit('joinWalletRoom', user._id);
@@ -106,7 +123,7 @@ export const WalletProvider = ({ children }) => {
         newSocket.disconnect();
       }
     };
-  }, [isAuthenticated, user?._id]);
+  }, [isAuthenticated, user?._id, handleWalletUpdate, handleTransactionAdded]);
 
   // Fetch wallet balance
   const fetchBalance = useCallback(async () => {
@@ -151,27 +168,6 @@ export const WalletProvider = ({ children }) => {
     }
   }, [isAuthenticated]);
 
-  // Handle real-time wallet updates
-  const handleWalletUpdate = useCallback((data) => {
-    if (data.userId === user?._id) {
-      setBalance(data.newBalance);
-      
-      // Show notification based on transaction type
-      if (data.type === 'credit') {
-        showSuccess(`₹${data.amount} added to your wallet`);
-      } else if (data.type === 'debit') {
-        showInfo(`₹${data.amount} deducted from your wallet`);
-      }
-    }
-  }, [user?._id, showSuccess, showInfo]);
-
-  // Handle real-time transaction updates
-  const handleTransactionAdded = useCallback((data) => {
-    if (data.userId === user?._id) {
-      setTransactions(prev => [data.transaction, ...prev]);
-    }
-  }, [user?._id]);
-
   // Deduct from wallet (for tournament entries)
   const deductFromWallet = useCallback(async (amount, description, tournamentId) => {
     try {
@@ -194,15 +190,10 @@ export const WalletProvider = ({ children }) => {
       }
 
       const data = await response.json();
-      
-      // Update local balance immediately
       setBalance(data.newBalance);
-      
-      // Add transaction to local state
       if (data.transaction) {
         setTransactions(prev => [data.transaction, ...prev]);
       }
-
       return data;
     } catch (error) {
       showError(error.message);
@@ -232,40 +223,28 @@ export const WalletProvider = ({ children }) => {
       }
 
       const data = await response.json();
-      
-      // Update local balance immediately
-      setBalance(data.newBalance);
-      
-      // Add transaction to local state
-      if (data.transaction) {
-        setTransactions(prev => [data.transaction, ...prev]);
-      }
-
-      showSuccess(`₹${amount} added to your wallet`);
+      if (data.newBalance !== undefined) setBalance(data.newBalance);
+      fetchTransactions();
       return data;
     } catch (error) {
       showError(error.message);
       throw error;
     }
-  }, [showSuccess, showError]);
+  }, [showError, fetchTransactions]);
 
-  // Check if user has sufficient balance
   const hasSufficientBalance = useCallback((amount) => {
     return balance >= amount;
   }, [balance]);
 
-  // Format balance for display
   const formatBalance = useCallback((amount) => {
-    return `₹${(amount || 0).toLocaleString('en-IN')}`;
+    return `\u20B9${(amount || 0).toLocaleString('en-IN')}`;
   }, []);
 
-  // Initial data fetch
   useEffect(() => {
     if (isAuthenticated) {
       fetchBalance();
       fetchTransactions();
     } else {
-      // Reset wallet state when user logs out
       setBalance(0);
       setTransactions([]);
     }

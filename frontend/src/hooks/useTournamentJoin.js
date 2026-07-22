@@ -35,7 +35,7 @@ export const useTournamentJoin = (tournament, onSuccess) => {
       if (tournament.entryFee > 0) {
         // Check if user has sufficient balance
         if (walletBalance < tournament.entryFee) {
-          throw new Error(`Insufficient wallet balance. You need ₹${tournament.entryFee.toLocaleString('en-IN')} but have ₹${walletBalance.toLocaleString('en-IN')}`);
+          throw new Error(`Insufficient wallet balance. You need \u20B9${tournament.entryFee.toLocaleString('en-IN')} but have \u20B9${walletBalance.toLocaleString('en-IN')}`);
         }
 
         // Deduct from wallet immediately for better UX

@@ -1,27 +1,34 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
+// Fixed coordinates to avoid React hydration mismatches and mobile performance drops
+const BLOB_CONFIGS = [
+  { width: '450px', height: '450px', left: '15%', top: '20%', color: 'bg-purple-600/30', duration: 22, delay: 0 },
+  { width: '500px', height: '500px', left: '60%', top: '45%', color: 'bg-rose-600/30', duration: 26, delay: 2 },
+  { width: '400px', height: '400px', left: '35%', top: '70%', color: 'bg-blue-600/25', duration: 24, delay: 4 },
+];
+
 const ModernBackground = () => {
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
       {/* Animated gradient mesh background */}
       <div className="absolute inset-0">
-        <div className="absolute inset-0 bg-primary-bg" />
-        <div className="absolute inset-0 bg-gradient-to-tl from-purple-900/10 via-transparent to-rose-900/10" />
+        <div className="absolute inset-0 bg-[#0a0a0a]" />
+        <div className="absolute inset-0 bg-gradient-to-tl from-purple-900/15 via-transparent to-rose-900/15" />
       </div>
 
-      {/* Floating geometric shapes */}
+      {/* Floating geometric shapes (hidden on small mobile to preserve 60fps) */}
       <motion.div
         animate={{ 
           rotate: [0, 360],
-          scale: [1, 1.1, 1]
+          scale: [1, 1.05, 1]
         }}
         transition={{ 
-          duration: 20, 
+          duration: 25, 
           repeat: Infinity, 
           ease: "linear"
         }}
-        className="absolute top-1/4 right-1/6 w-64 h-64 opacity-10"
+        className="hidden md:block absolute top-1/4 right-1/6 w-64 h-64 opacity-10"
       >
         <div className="w-full h-full border border-blue-400/30 rounded-full">
           <div className="absolute inset-8 border border-purple-400/20 rounded-full">
@@ -33,14 +40,14 @@ const ModernBackground = () => {
       <motion.div
         animate={{ 
           rotate: [360, 0],
-          y: [0, -20, 0]
+          y: [0, -15, 0]
         }}
         transition={{ 
-          duration: 15, 
+          duration: 20, 
           repeat: Infinity, 
           ease: "easeInOut"
         }}
-        className="absolute bottom-1/4 left-1/6 w-48 h-48 opacity-10"
+        className="hidden md:block absolute bottom-1/4 left-1/6 w-48 h-48 opacity-10"
       >
         <div className="w-full h-full border border-green-400/30 rounded-lg rotate-45">
           <div className="absolute inset-6 border border-yellow-400/20 rounded-lg">
@@ -55,81 +62,45 @@ const ModernBackground = () => {
           className="w-full h-full"
           style={{
             backgroundImage: `
-              linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
-              linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px)
+              linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+              linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px)
             `,
-            backgroundSize: '100px 100px',
-            animation: 'grid-drift 30s linear infinite'
+            backgroundSize: '80px 80px'
           }}
         />
       </div>
 
-      {/* Floating orbs / blobs */}
-      {[...Array(3)].map((_, i) => (
+      {/* Floating orbs / blobs (Desktop only for max mobile performance) */}
+      {BLOB_CONFIGS.map((blob, i) => (
         <motion.div
           key={i}
-          className={`absolute rounded-full filter blur-[120px] opacity-30 ${i % 2 === 0 ? 'bg-purple-600/40' : 'bg-rose-600/40'}`}
+          className={`hidden md:block absolute rounded-full filter blur-[100px] opacity-30 ${blob.color}`}
           style={{
-            width: `${400 + Math.random() * 200}px`,
-            height: `${400 + Math.random() * 200}px`,
-            left: `${Math.random() * 80}%`,
-            top: `${Math.random() * 80}%`,
+            width: blob.width,
+            height: blob.height,
+            left: blob.left,
+            top: blob.top,
+            willChange: 'transform, opacity'
           }}
           animate={{
-            x: [0, 100, -50, 0],
-            y: [0, -100, 50, 0],
-            scale: [1, 1.2, 0.8, 1],
-            opacity: [0.3, 0.6, 0.3, 0.3],
+            x: [0, 60, -40, 0],
+            y: [0, -60, 40, 0],
+            scale: [1, 1.1, 0.9, 1],
           }}
           transition={{
-            duration: 20 + Math.random() * 10,
+            duration: blob.duration,
             repeat: Infinity,
-            delay: Math.random() * 5,
+            delay: blob.delay,
             ease: "easeInOut",
           }}
         />
       ))}
 
-      {/* Subtle light rays */}
-      <div className="absolute top-0 left-1/4 w-px h-full bg-gradient-to-b from-transparent via-blue-400/20 to-transparent transform -skew-x-12 opacity-30" />
-      <div className="absolute top-0 right-1/3 w-px h-full bg-gradient-to-b from-transparent via-purple-400/20 to-transparent transform skew-x-12 opacity-30" />
-      <div className="absolute top-0 left-2/3 w-px h-full bg-gradient-to-b from-transparent via-cyan-400/20 to-transparent transform -skew-x-6 opacity-30" />
-
-      {/* Animated particles */}
-      {[...Array(15)].map((_, i) => (
-        <motion.div
-          key={i}
-          className="absolute w-1 h-1 bg-white/30 rounded-full"
-          style={{
-            left: `${Math.random() * 100}%`,
-            top: `${Math.random() * 100}%`,
-          }}
-          animate={{
-            y: [0, -50, 0],
-            opacity: [0, 1, 0],
-            scale: [0, 1, 0],
-          }}
-          transition={{
-            duration: 3 + Math.random() * 2,
-            repeat: Infinity,
-            delay: Math.random() * 3,
-            ease: "easeInOut",
-          }}
-        />
-      ))}
-
-      {/* Corner accent elements */}
-      <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-blue-500/10 to-transparent rounded-br-full" />
-      <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-purple-500/10 to-transparent rounded-bl-full" />
-      <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-cyan-500/10 to-transparent rounded-tr-full" />
-      <div className="absolute bottom-0 right-0 w-32 h-32 bg-gradient-to-tl from-green-500/10 to-transparent rounded-tl-full" />
-
-      <style jsx>{`
-        @keyframes grid-drift {
-          0% { transform: translate(0, 0); }
-          100% { transform: translate(100px, 100px); }
-        }
-      `}</style>
+      {/* Corner accent gradients */}
+      <div className="absolute top-0 left-0 w-48 h-48 bg-gradient-to-br from-blue-500/10 to-transparent rounded-br-full" />
+      <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-bl from-purple-500/10 to-transparent rounded-bl-full" />
+      <div className="absolute bottom-0 left-0 w-48 h-48 bg-gradient-to-tr from-cyan-500/10 to-transparent rounded-tr-full" />
+      <div className="absolute bottom-0 right-0 w-48 h-48 bg-gradient-to-tl from-rose-500/10 to-transparent rounded-tl-full" />
     </div>
   );
 };
