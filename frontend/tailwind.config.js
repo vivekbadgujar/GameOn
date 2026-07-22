@@ -10,8 +10,8 @@ module.exports = {
       colors: {
         'primary-bg': '#0a0a0a',
         'secondary-bg': '#0d0d12',
-        'card-bg': 'rgba(255, 255, 255, 0.03)',
-        'glass': 'rgba(255, 255, 255, 0.05)',
+        'card-bg': 'rgba(255, 255, 255, 0.07)',
+        'glass': 'rgba(255, 255, 255, 0.08)',
         'accent-blue': '#00eaff',
         'accent-green': '#00ffb2',
         'accent-purple': '#8b5cf6', // updated to violet
@@ -21,14 +21,14 @@ module.exports = {
         'text-primary': '#f5f5f5',
         'text-secondary': '#a1a1aa',
         'text-muted': '#71717a',
-        'border': 'rgba(255, 255, 255, 0.08)',
+        'border': 'rgba(255, 255, 255, 0.12)',
       },
       fontFamily: {
-        sans: ['Inter', 'Poppins', 'Outfit', 'Space Grotesk', 'sans-serif'],
-        display: ['Space Grotesk', 'Outfit', 'Poppins', 'Inter', 'sans-serif'],
+        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        display: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       boxShadow: {
-        glass: '0 8px 32px 0 rgba(31, 38, 135, 0.37)',
+        glass: '0 8px 32px 0 rgba(0, 0, 0, 0.4), 0 2px 8px 0 rgba(0, 0, 0, 0.2)',
         neon: '0 0 16px 2px #00eaff, 0 0 32px 4px #a259ff',
       },
       backdropBlur: {

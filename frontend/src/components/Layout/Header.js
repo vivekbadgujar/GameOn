@@ -260,14 +260,14 @@ const Header = () => {
               {isAuthenticated ? (
                 <div className="relative">
                   <button onClick={() => { setIsNotificationOpen(!isNotificationOpen); if (!isNotificationOpen) markNotificationsAsRead(); }}
-                    className="relative flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl border border-white/10 bg-white/5 transition-colors hover:bg-white/10">
+                    className="relative flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-white/10 bg-white/5 transition-colors hover:bg-white/10">
                     <Bell className="w-5 h-5 text-white/80" />
                     {unreadCount > 0 && <span className="notification-badge">{unreadCount > 9 ? '9+' : unreadCount}</span>}
                   </button>
                   <AnimatePresence>
                     {isNotificationOpen && (
                       <motion.div initial={{ opacity: 0, scale: 0.95, y: -10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95, y: -10 }} transition={{ duration: 0.2 }}
-                        className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1rem))] bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden z-50">
+                        className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] bg-gray-900/95 backdrop-blur-xl border border-white/10 rounded-xl shadow-2xl overflow-hidden z-50">
                         <div className="p-4 border-b border-white/10"><h3 className="text-white font-semibold">Notifications</h3></div>
                         <div className="max-h-96 overflow-y-auto">
                           {notifications.length > 0 ? notifications.map((n, i) => (
