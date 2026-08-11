@@ -114,8 +114,15 @@ export const login = async (email, password) => {
 };
 
 export const register = async (userData = {}) => {
-  const response = await api.post('/auth/register', userData);
-  return response.data;
+  try {
+    const response = await api.post('/auth/register', userData);
+    return response.data;
+  } catch (error) {
+    if (error.response?.data?.message) {
+      throw new Error(error.response.data.message);
+    }
+    throw error;
+  }
 };
 
 export const sendOTP = (phone) => api.post('/auth/send-otp', { phone });

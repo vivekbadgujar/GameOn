@@ -64,7 +64,7 @@ const getBgmiIdStatus = (bgmiId) => {
   if (!bgmiId) return 'Not Set';
   
   // Basic format validation
-  if (!/^\d{10,12}$/.test(bgmiId)) return 'Invalid Format';
+  if (!/^\d{8,12}$/.test(bgmiId)) return 'Invalid Format';
   
   // Simulate validation status (in real implementation, check against database or API)
   // For demo: IDs starting with 5 or 1 are considered valid

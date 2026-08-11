@@ -81,9 +81,9 @@ const AuthModal = ({ isOpen, onClose, defaultTab = 'login' }) => {
     // Validate BGMI ID format when it changes
     if (name === 'bgmiId') {
       setBgmiIdValid(null);
-      if (value && !/^\d{10,12}$/.test(value)) {
-        setError('BGMI Player ID must be 10-12 digits');
-      } else if (value && /^\d{10,12}$/.test(value)) {
+      if (value && !/^\d{8,12}$/.test(value)) {
+        setError('BGMI Player ID must be 8-12 digits');
+      } else if (value && /^\d{8,12}$/.test(value)) {
         // Simulate BGMI ID validation (in real implementation, call BGMI API)
         validateBgmiId(value);
       }
@@ -651,9 +651,9 @@ const AuthModal = ({ isOpen, onClose, defaultTab = 'login' }) => {
                             ) : null}
                           </div>
                         </div>
-                        {registerData.bgmiId && !/^\d{10,12}$/.test(registerData.bgmiId) && (
+                        {registerData.bgmiId && !/^\d{8,12}$/.test(registerData.bgmiId) && (
                           <p className="text-red-400 text-sm mt-1">
-                            Player ID must be 10-12 digits only
+                            Player ID must be 8-12 digits only
                           </p>
                         )}
                       </div>

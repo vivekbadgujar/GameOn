@@ -388,10 +388,10 @@ router.post('/register', async (req, res) => {
     }
 
     // Validate BGMI Player ID format
-    if (!/^\d{10,12}$/.test(gameProfile.bgmiId)) {
+    if (!/^\d{8,12}$/.test(gameProfile.bgmiId)) {
       return res.status(400).json({
         success: false,
-        message: 'BGMI Player ID must be 10-12 digits'
+        message: 'BGMI Player ID must be 8-12 digits'
       });
     }
 
@@ -499,6 +499,22 @@ router.post('/register', async (req, res) => {
       jwtSecret.trim(),
       { expiresIn: '7d' }
     );
+
+    // Set secure HTTP-only cookie for user token (Vercel serverless compatible)
+    try {
+      const cookieOptions = {
+        httpOnly: true,
+        secure: true, // Required for HTTPS
+        sameSite: 'None', // Required for cross-site cookies
+        domain: '.gameonesport.xyz', // Leading dot for all subdomains
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days in milliseconds
+        path: '/' // Root path
+      };
+      res.cookie('gameon_user_token', token, cookieOptions);
+      console.log('[USER REGISTER] Cookie set successfully with options:', cookieOptions);
+    } catch (cookieError) {
+      console.error('[USER REGISTER] Cookie error (non-fatal):', cookieError.message);
+    }
 
 
 
@@ -696,10 +712,10 @@ router.post('/validate-bgmi-id', async (req, res) => {
     }
 
     // Basic format validation
-    if (!/^\d{10,12}$/.test(bgmiId)) {
+    if (!/^\d{8,12}$/.test(bgmiId)) {
       return res.status(400).json({
         success: false,
-        message: 'BGMI Player ID must be 10-12 digits',
+        message: 'BGMI Player ID must be 8-12 digits',
         valid: false
       });
     }

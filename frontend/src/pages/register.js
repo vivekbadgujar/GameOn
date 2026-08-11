@@ -90,8 +90,8 @@ const RegisterComponent = () => {
       setError('BGMI Player ID is required');
       return false;
     }
-    if (!/^\d{9,10}$/.test(formData.bgmiId)) {
-      setError('BGMI Player ID must be 9-10 digits');
+    if (!/^\d{8,12}$/.test(formData.bgmiId)) {
+      setError('BGMI Player ID must be 8-12 digits');
       return false;
     }
     if (!formData.agreeToTerms) {
@@ -116,7 +116,8 @@ const RegisterComponent = () => {
         gameProfile: {
           bgmiName: formData.bgmiName,
           bgmiId: formData.bgmiId
-        }
+        },
+        agreeToTerms: formData.agreeToTerms
       };
 
       const data = await apiRegister(registrationData);
@@ -132,7 +133,7 @@ const RegisterComponent = () => {
       }
     } catch (error) {
       console.error('Registration error:', error);
-      setError(error.message || 'An unexpected error occurred. Please try again.');
+      setError(error.response?.data?.message || error.message || 'An unexpected error occurred. Please try again.');
     } finally {
       setLoading(false);
     }
