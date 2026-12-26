@@ -1,10 +1,10 @@
 # ⚠️ IMPORTANT: Cloudinary Credentials Setup
 
-## Your Cloudinary Credentials:
+## Cloudinary credentials (environment variables):
 ```
-CLOUDINARY_CLOUD_NAME=dapxrn7g3
-CLOUDINARY_API_KEY=653297432828262
-CLOUDINARY_API_SECRET=L0An1xcIe9PaPfM7jhjlpSHz_m0
+CLOUDINARY_CLOUD_NAME=<CLOUDINARY_CLOUD_NAME>
+CLOUDINARY_API_KEY=<CLOUDINARY_API_KEY>
+CLOUDINARY_API_SECRET=<CLOUDINARY_API_SECRET>
 ```
 
 ## 🔧 Setup Instructions:
@@ -13,18 +13,18 @@ CLOUDINARY_API_SECRET=L0An1xcIe9PaPfM7jhjlpSHz_m0
 Add these to your hosting platform (Vercel/Render/etc.):
 
 ```bash
-CLOUDINARY_CLOUD_NAME=dapxrn7g3
-CLOUDINARY_API_KEY=653297432828262
-CLOUDINARY_API_SECRET=L0An1xcIe9PaPfM7jhjlpSHz_m0
+CLOUDINARY_CLOUD_NAME=<CLOUDINARY_CLOUD_NAME>
+CLOUDINARY_API_KEY=<CLOUDINARY_API_KEY>
+CLOUDINARY_API_SECRET=<CLOUDINARY_API_SECRET>
 ```
 
 ### 2. **Local Development (.env)**
 Add to your backend `.env` file:
 
 ```env
-CLOUDINARY_CLOUD_NAME=dapxrn7g3
-CLOUDINARY_API_KEY=653297432828262
-CLOUDINARY_API_SECRET=L0An1xcIe9PaPfM7jhjlpSHz_m0
+CLOUDINARY_CLOUD_NAME=<CLOUDINARY_CLOUD_NAME>
+CLOUDINARY_API_KEY=<CLOUDINARY_API_KEY>
+CLOUDINARY_API_SECRET=<CLOUDINARY_API_SECRET>
 ```
 
 ### 3. **Test the Configuration**
@@ -68,14 +68,16 @@ uploadImage(mockFile, 'gameon/test')
 
 ## 🔍 Verify URLs Should Look Like:
 ```
-https://res.cloudinary.com/dapxrn7g3/image/upload/v1234567890/gameon/tournaments/thumbnails/abc123.jpg
-https://res.cloudinary.com/dapxrn7g3/image/upload/v1234567890/gameon/tournaments/payment_qr/def456.jpg
+https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/v1234567890/gameon/tournaments/thumbnails/abc123.jpg
+https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/v1234567890/gameon/tournaments/payment_qr/def456.jpg
 ```
 
 ## ⚠️ Security Notes:
-- These are your **production credentials** - keep them secure
+- Use private deployment environment variables; never commit production credentials.
 - Never commit them to git repositories
 - Use environment variables only
-- Your Cloudinary account: `dapxrn7g3`
+- Your Cloudinary account: `<CLOUDINARY_CLOUD_NAME>`
 
 Once you set these environment variables, the Cloudinary migration will be fully functional!
+
+> Security: placeholders represent values from your own Cloudinary console. Keep actual values in private environment variables; if a credential was ever published, rotate it at the provider before relying on it again.
