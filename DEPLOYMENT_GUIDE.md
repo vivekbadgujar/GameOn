@@ -3,11 +3,11 @@
 ## ✅ **Your Cloudinary is WORKING!**
 
 Test Results:
-- **Cloud Name**: dapxrn7g3 ✅
-- **API Key**: 653297432828262 ✅  
+- **Cloud Name**: <CLOUDINARY_CLOUD_NAME> ✅
+- **API Key**: <CLOUDINARY_API_KEY> ✅  
 - **API Secret**: Configured ✅
 - **Test Upload**: SUCCESS ✅
-- **Sample URL**: https://res.cloudinary.com/dapxrn7g3/image/upload/v1775627633/gameon/test/zrfm5dza7uilfth3bja3.png
+- **Sample URL**: https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/v1775627633/gameon/test/zrfm5dza7uilfth3bja3.png
 
 ## 🎯 **DEPLOYMENT STEPS**
 
@@ -16,9 +16,9 @@ Test Results:
 Add these to your hosting platform (Vercel/Render/etc.):
 
 ```bash
-CLOUDINARY_CLOUD_NAME=dapxrn7g3
-CLOUDINARY_API_KEY=653297432828262
-CLOUDINARY_API_SECRET=L0An1xcIe9PaPfM7jhjlpSHz_m0
+CLOUDINARY_CLOUD_NAME=<CLOUDINARY_CLOUD_NAME>
+CLOUDINARY_API_KEY=<CLOUDINARY_API_KEY>
+CLOUDINARY_API_SECRET=<CLOUDINARY_API_SECRET>
 ```
 
 ### 2. **Deploy the Code Changes**
@@ -44,9 +44,9 @@ After deployment:
 
 ```json
 {
-  "thumbnail": "https://res.cloudinary.com/dapxrn7g3/image/upload/v123456/gameon/tournaments/thumbnails/abc123.jpg",
-  "qrCode": "https://res.cloudinary.com/dapxrn7g3/image/upload/v123456/gameon/tournaments/payment_qr/def456.jpg",
-  "screenshotUrl": "https://res.cloudinary.com/dapxrn7g3/image/upload/v123456/gameon/payments/tournament789/ghi789.jpg"
+  "thumbnail": "https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/v123456/gameon/tournaments/thumbnails/abc123.jpg",
+  "qrCode": "https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/v123456/gameon/tournaments/payment_qr/def456.jpg",
+  "screenshotUrl": "https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/v123456/gameon/payments/tournament789/ghi789.jpg"
 }
 ```
 
@@ -80,7 +80,9 @@ Your image upload architecture is now:
 ## 📞 **Support**
 
 - Cloudinary Dashboard: https://cloudinary.com/console
-- Your Cloud Name: `dapxrn7g3`
-- Test Image: https://res.cloudinary.com/dapxrn7g3/image/upload/v1775627633/gameon/test/zrfm5dza7uilfth3bja3.png
+- Your Cloud Name: `<CLOUDINARY_CLOUD_NAME>`
+- Test Image: https://res.cloudinary.com/<CLOUDINARY_CLOUD_NAME>/image/upload/v1775627633/gameon/test/zrfm5dza7uilfth3bja3.png
 
 **You're all set! Deploy and enjoy reliable image uploads!** 🎊
+
+> Security: placeholders represent values from your own Cloudinary console. Keep actual values in private environment variables; if a credential was ever published, rotate it at the provider before relying on it again.
